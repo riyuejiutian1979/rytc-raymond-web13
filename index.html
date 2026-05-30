@@ -2,598 +2,199 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>RYTC 生态 - 跨链资产聚合平台</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RYTC 管理员控制台</title>
     <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Inter', system-ui; background: radial-gradient(circle at 20% 30%, #0a0f2a, #030617); min-height: 100vh; padding: 0; color: #f0f3ff; }
-        .glow-line { position: fixed; top: 0; left: 0; width: 100%; height: 2px; background: linear-gradient(90deg, transparent, #00f2fe, #4facfe, #00f2fe, transparent); z-index: 100; }
-        .container { max-width: 1400px; margin: 0 auto; padding: 24px; position: relative; z-index: 2; }
-        .header { background: rgba(15, 25, 55, 0.65); backdrop-filter: blur(12px); border-radius: 32px; padding: 16px 24px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; border: 1px solid rgba(79, 172, 254, 0.3); }
-        .logo { font-size: 26px; font-weight: 800; background: linear-gradient(135deg, #aaffff, #4facfe); -webkit-background-clip: text; background-clip: text; color: transparent; }
-        .lang-select { background: rgba(0,0,0,0.5); border: 1px solid #2f4b8f; border-radius: 40px; padding: 6px 12px; color: white; font-size: 14px; cursor: pointer; }
-        .connect-btn { background: linear-gradient(95deg, #2b6ef0, #1a4ed8); color: white; border: none; padding: 10px 24px; border-radius: 60px; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 12px rgba(27,86,230,0.4); }
-        .connect-btn:hover { transform: translateY(-2px); filter: brightness(1.05); }
-        .wallet-info { font-size: 13px; color: #b3ceff; background: rgba(0,0,0,0.4); padding: 6px 16px; border-radius: 40px; margin-top: 8px; font-family: monospace; text-align: center; }
-        .nav { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-bottom: 28px; background: rgba(10,20,40,0.5); backdrop-filter: blur(8px); padding: 8px 20px; border-radius: 80px; border: 1px solid rgba(79,172,254,0.3); }
-        .nav-btn { background: transparent; color: #cbd5ff; border: none; padding: 8px 24px; border-radius: 40px; font-size: 16px; font-weight: 500; cursor: pointer; transition: 0.2s; }
-        .nav-btn.active { background: linear-gradient(135deg, #1f3a8a, #2b4eb5); color: white; box-shadow: 0 2px 12px rgba(43,110,240,0.5); }
-        .page { display: none; animation: fadeIn 0.3s ease; }
-        .page.active { display: block; }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        .carousel { position: relative; border-radius: 32px; overflow: hidden; margin-bottom: 28px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
-        .carousel-inner { display: flex; transition: transform 0.5s ease; }
-        .carousel-item { flex: 0 0 100%; height: 280px; background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; color: white; text-shadow: 0 2px 10px rgba(0,0,0,0.5); font-size: 28px; font-weight: bold; }
-        .carousel-item:nth-child(1) { background-image: linear-gradient(135deg, #667eea, #764ba2); }
-        .carousel-item:nth-child(2) { background-image: linear-gradient(135deg, #f093fb, #f5576c); }
-        .carousel-item:nth-child(3) { background-image: linear-gradient(135deg, #4facfe, #00f2fe); }
-        .carousel-btn { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.5); color: white; border: none; font-size: 24px; padding: 10px 16px; cursor: pointer; border-radius: 50%; z-index: 10; }
-        .carousel-btn.prev { left: 16px; }
-        .carousel-btn.next { right: 16px; }
-        .carousel-dots { position: absolute; bottom: 16px; left: 0; right: 0; display: flex; justify-content: center; gap: 10px; }
-        .dot { width: 10px; height: 10px; background: rgba(255,255,255,0.5); border-radius: 50%; cursor: pointer; }
-        .dot.active { background: white; transform: scale(1.2); }
-        .notice { background: rgba(0,0,0,0.4); border-radius: 40px; padding: 10px 20px; margin-bottom: 28px; display: flex; align-items: center; gap: 15px; flex-wrap: wrap; backdrop-filter: blur(4px); }
-        .notice-icon { background: #ff3366; padding: 4px 12px; border-radius: 40px; font-size: 14px; font-weight: bold; }
-        .notice-content { flex: 1; overflow: hidden; white-space: nowrap; }
-        .notice-text { display: inline-block; animation: scrollNotice 20s linear infinite; }
-        @keyframes scrollNotice { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
-        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 24px; margin-bottom: 24px; }
-        .card { background: rgba(12,22,48,0.7); backdrop-filter: blur(12px); border-radius: 32px; padding: 24px; border: 1px solid rgba(79,172,254,0.25); transition: 0.2s; }
-        .card:hover { border-color: #4facfe80; }
-        .card h2 { font-size: 20px; margin-bottom: 20px; background: linear-gradient(135deg, #fff, #90b4ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
-        .info-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(79,172,254,0.2); font-size: 14px; }
-        .balance-item { display: flex; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid rgba(79,172,254,0.2); font-size: 18px; font-weight: 600; }
-        input, select { width: 100%; padding: 12px 16px; margin: 8px 0; background: rgba(0,0,0,0.5); border: 1px solid #2f4b8f; border-radius: 24px; color: white; font-size: 14px; outline: none; -webkit-appearance: menulist; appearance: menulist; }
-        input:focus { border-color: #4facfe; }
-        button:not(.nav-btn):not(.connect-btn):not(.carousel-btn) { background: linear-gradient(95deg, #2b6ef0, #1a4ed8); border: none; padding: 12px; border-radius: 60px; font-weight: 600; color: white; width: 100%; margin-top: 16px; cursor: pointer; transition: 0.2s; }
-        .miner-item { background: rgba(0,0,0,0.3); border-radius: 24px; padding: 16px; margin-bottom: 12px; border: 1px solid #2f4b8f; }
-        .reward-rate { background: rgba(0,242,254,0.1); border-radius: 20px; padding: 12px; text-align: center; margin-bottom: 16px; }
-        .footer { text-align: center; margin-top: 40px; font-size: 12px; color: #6c8ecf; }
-        .copy-btn { background: #2f4b8f; border: none; color: white; padding: 4px 12px; border-radius: 20px; margin-left: 10px; cursor: pointer; font-size: 12px; }
-        .flex-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-        .refresh-btn { background: #2f4b8f; border: none; color: white; padding: 4px 12px; border-radius: 20px; margin-left: 10px; cursor: pointer; font-size: 12px; }
-        @media (max-width: 768px) { .carousel-item { height: 200px; font-size: 20px; } .nav-btn { padding: 6px 16px; font-size: 14px; } }
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Segoe UI',system-ui;background:#0a0f1e;color:#eef;padding:20px}
+        .container{max-width:1400px;margin:0 auto}
+        h1{margin-bottom:20px;border-left:4px solid #2a6df4;padding-left:16px}
+        .card{background:#141b2b;border-radius:24px;padding:20px;margin-bottom:20px;border:1px solid #2a3a5a}
+        .card h2{margin-bottom:16px;color:#7aa9ff}
+        .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:20px}
+        button{background:#2a6df4;border:none;color:white;padding:8px 16px;border-radius:40px;cursor:pointer;margin-top:8px}
+        input,select{background:#0f1622;border:1px solid #2a3a5a;color:#eef;padding:8px 12px;border-radius:40px;width:100%;margin:8px 0}
+        .flex{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+        .status{background:#0f1622;border-radius:20px;padding:12px;font-family:monospace;margin-bottom:16px}
+        hr{margin:12px 0;border-color:#2a3a5a}
+        .warning-text{color:#ffaa66;font-size:12px;margin-top:4px}
+        .balance-row{display:flex;justify-content:space-between;background:#0f1622;border-radius:20px;padding:8px 12px;margin:8px 0;font-size:14px}
+        .refresh-btn{background:#2f4b8f;padding:4px 12px;font-size:12px;margin-left:10px;cursor:pointer}
+        .param-info{background:#0f1622;border-radius:16px;padding:8px;margin:8px 0;font-size:13px}
+        .note{color:#88aaff;font-size:12px;margin-top:5px}
     </style>
 </head>
 <body>
-<div class="glow-line"></div>
 <div class="container">
-    <div class="header">
-        <div class="logo">⚡ RYTC NEXUS</div>
-        <div style="display: flex; align-items: center; gap: 15px;">
-            <select id="langSelect" class="lang-select">
-                <option value="zh">🇨🇳 中文</option>
-                <option value="en">🇬🇧 English</option>
-            </select>
-            <div>
-                <div class="wallet-info" id="walletInfo"></div>
-                <button class="connect-btn" id="connectBtn">🔌 连接钱包</button>
+    <h1>🔐 RYTC 管理员控制台</h1>
+    <div class="card">
+        <button id="connectBtn">连接 MetaMask</button>
+        <div id="walletStatus" class="status"></div>
+        <div id="ownerCheck" style="color:#ffaa66;"></div>
+    </div>
+    <div id="adminPanel" style="display:none;">
+        <div class="card"><h2>💰 代币转账</h2><div class="flex"><input type="text" id="transferTo" placeholder="接收地址" style="flex:2"><input type="number" id="transferAmount" placeholder="数量 (RYTC)" step="any" style="flex:1"><button id="doTransfer">转账</button></div></div>
+        <div class="grid">
+            <div class="card"><h2>📊 IDO 合约</h2><div>地址: <span id="idoAddr"></span></div><div class="balance-row"><span>💰 合约余额:</span><span id="idoBalance">-</span><button class="refresh-btn" data-type="ido">刷新</button></div><hr><div>开始时间戳: <input type="number" id="idoStart"></div><div>结束时间戳: <input type="number" id="idoEnd"></div><button id="setTimeBtn">修改时间</button><hr><div>比例 (1 USDT = ? RYTC): <input type="number" id="idoRate"></div><button id="setRateBtn">修改比例</button><hr><div>存入 RYTC: <input type="number" id="idoDepositAmount"></div><button id="idoDepositBtn">存入</button><hr><button id="idoWithdrawBtn">提取剩余</button></div>
+            <div class="card"><h2>⛏️ 挖矿合约</h2><div>地址: <span id="miningAddr"></span></div><div class="balance-row"><span>💰 合约余额:</span><span id="miningBalance">-</span><button class="refresh-btn" data-type="mining">刷新</button></div><hr>
+                <div><strong>📌 矿机类型说明：</strong> ID0=7天, ID1=30天, ID2=90天, ID3=180天, ID4=360天, ID5=725天, ID6=2075天</div>
+                <div>矿机类型ID: <input type="number" id="minerTypeId" placeholder="0~6" value="0"></div><button id="queryMinerBtn">查询当前矿机参数</button><div id="minerParamsDisplay" class="param-info" style="display:none"></div><hr>
+                <div><strong>⚙️ 修改矿机参数</strong></div>
+                <div>新天数: <input type="number" id="newDays" placeholder="天数"></div><button id="updateDaysBtn">修改天数</button><div class="note">⚠️ 只影响新购买的矿机，已购矿机不变</div>
+                <div>新释放比例 (基点, 150% = 15000): <input type="number" id="totalRatio" placeholder="总释放比例"></div><button id="updateMinerRatioBtn">修改比例</button>
+                <div>启用/禁用: <select id="minerEnabled"><option value="true">启用</option><option value="false">禁用</option></select></div><button id="updateMinerStatusBtn">修改状态</button><hr>
+                <div><strong>➕ 添加新矿机类型</strong></div>
+                <div>天数: <input type="number" id="addDays" placeholder="天数" value="0"></div>
+                <div>最低质押 (RYTC): <input type="number" id="addMinStake" placeholder="最低数量" value="100"></div>
+                <div>最高质押 (RYTC): <input type="number" id="addMaxStake" placeholder="最高数量 (0=无限制)" value="0"></div>
+                <div>释放总比例 (基点): <input type="number" id="addTotalRatio" placeholder="例如 15000" value="15000"></div>
+                <div>每人限购次数: <input type="number" id="addMaxPurchases" placeholder="0=不限购" value="0"></div>
+                <div>总数量限制: <input type="number" id="addTotalLimit" placeholder="0=不限制" value="0"></div>
+                <button id="addMinerTypeBtn">添加新矿机</button><div class="note">⚠️ 需要合约支持 addMinerType，所有数值必须填写有效数字</div><hr>
+                <div>每日领取上限: <input type="number" id="maxClaimTimes"></div><button id="setMaxClaimBtn">修改</button><hr>
+                <div>转入奖励池: <input type="number" id="miningFundAmount"></div><button id="fundMiningBtn">转入</button><hr>
+                <div><strong>💰 提取奖励池</strong></div><div>提取到地址: <input type="text" id="miningWithdrawTo" placeholder="接收地址"></div><div>提取数量 (RYTC): <input type="number" id="miningWithdrawAmount" step="any"></div><button id="withdrawMiningBtn">提取</button><div class="warning-text">⚠️ 需要合约实现 withdrawRewardTokens</div>
+            </div>
+            <div class="card"><h2>👥 团队合约</h2><div>地址: <span id="teamAddr"></span></div><div class="balance-row"><span>💰 合约余额:</span><span id="teamBalance">-</span><button class="refresh-btn" data-type="team">刷新</button></div><hr><div>级别 (T1~T7): <select id="levelIndex"><option value="1">T1</option><option value="2">T2</option><option value="3">T3</option><option value="4">T4</option><option value="5">T5</option><option value="6">T6</option><option value="7">T7</option></select></div><div>奖励比例 (基点): <input type="number" id="newRate" placeholder="1000=10%"></div><button id="setLevelRateBtn">修改比例</button><hr><div>转入奖励池: <input type="number" id="teamFundAmount" placeholder="数量"></div><button id="fundTeamBtn">转入</button><hr><div><strong>💰 提取奖励池</strong></div><div>提取到地址: <input type="text" id="withdrawTo" placeholder="接收地址"></div><div>提取数量 (RYTC): <input type="number" id="withdrawAmount" step="any"></div><button id="withdrawTeamBtn">提取</button><div class="warning-text">⚠️ 提取后无法撤销</div></div>
+            <div class="card"><h2>🏛️ 公会合约</h2><div>地址: <span id="guildAddr"></span></div><div class="balance-row"><span>💰 合约余额:</span><span id="guildBalance">-</span><button class="refresh-btn" data-type="guild">刷新</button></div><hr><div>公会 ID (1-200): <input type="number" id="guildId" placeholder="公会ID"></div>
+                <div>设置会长: <input type="text" id="newOwner" placeholder="新会长地址"></div><button id="changeGuildOwnerBtn">更换会长</button><hr>
+                <div>设置质押总额 (RYTC): <input type="number" id="guildStake" placeholder="质押额"></div><button id="setGuildStakeBtn">设置质押额</button><hr>
+                <div>开关公会: <select id="guildActive"><option value="true">激活</option><option value="false">关闭</option></select></div><button id="setGuildActiveBtn">修改状态</button><hr>
+                <div>分红比例 (基点, 100=1%): <input type="number" id="dividendRate" placeholder="当前值"></div><button id="setDividendRateBtn">修改比例</button><hr>
+                <div>转入分红池: <input type="number" id="guildFundAmount"></div><button id="fundGuildBtn">转入</button><hr>
+                <div><strong>💰 提取分红池</strong></div><div>提取到地址: <input type="text" id="guildWithdrawTo" placeholder="接收地址"></div><div>提取数量 (RYTC): <input type="number" id="guildWithdrawAmount" step="any"></div><button id="withdrawGuildBtn">提取</button><div class="warning-text">⚠️ 需要合约实现 withdrawRewardTokens</div>
             </div>
         </div>
     </div>
-    <div class="nav">
-        <button class="nav-btn active" data-page="home">🏠 首页</button>
-        <button class="nav-btn" data-page="ido">💰 IDO</button>
-        <button class="nav-btn" data-page="mining">⛏️ 挖矿</button>
-        <button class="nav-btn" data-page="team">👥 团队分红</button>
-        <button class="nav-btn" data-page="guild">🏛️ 公会分红</button>
-    </div>
-    <div id="home-page" class="page active">
-        <div class="carousel"><div class="carousel-inner" id="carouselInner"><div class="carousel-item">🚀 RYTC 跨链生态</div><div class="carousel-item">💎 矿机挖矿 每日释放</div><div class="carousel-item">👥 团队分红 无限层级</div></div><button class="carousel-btn prev" id="carouselPrev">❮</button><button class="carousel-btn next" id="carouselNext">❯</button><div class="carousel-dots" id="carouselDots"></div></div>
-        <div class="notice"><div class="notice-icon">📢 公告</div><div class="notice-content"><div class="notice-text">RYTC IDO 火热进行中！1 USDT = 10 RYTC | 推荐奖励最高19% | 矿机释放比例150% | 公会分红1%</div></div></div>
-        <div class="grid">
-            <div class="card"><h2>💎 我的资产</h2><div class="balance-item"><span>RYTC 余额</span><span id="rytcBalanceHome">0</span></div><div class="balance-item"><span>USDT 余额</span><span id="usdtBalanceHome">0</span></div><div class="balance-item"><span>矿机待领取</span><span id="pendingMiningRewardHome">0</span></div><div class="balance-item"><span>团队待领取</span><span id="pendingTeamRewardHome">0</span></div><div class="balance-item"><span>公会待领取</span><span id="pendingGuildDividendHome">0</span></div></div>
-            <div class="card"><h2>📊 平台数据</h2><div class="info-row"><span>IDO 已售</span><span id="idoSoldHome">-</span></div><div class="info-row"><span>矿机总质押</span><span id="miningBalanceHome">-</span></div><div class="info-row"><span>公会总额</span><span id="guildBalanceHome">-</span></div><div class="info-row"><span>团队总额</span><span id="teamBalanceHome">-</span></div></div>
-        </div>
-        <div class="card"><h2>🔗 推荐信息</h2><div class="info-row"><span>我的推荐人</span><span id="myReferrer">未绑定</span></div><div class="info-row flex-between"><span>我的邀请链接</span><div><span id="inviteLink" style="word-break:break-all;font-size:12px"></span><button id="copyLinkBtn" class="copy-btn">复制</button></div></div><div class="info-row" style="border-bottom:none;margin-top:12px;"><span style="font-size:12px;color:#aaffaa;">💡 将您的邀请链接分享给朋友，对方点击链接并连接钱包后，购买IDO时将自动使用您作为推荐人！</span></div></div>
-        <div class="card" style="text-align:center;"><p>🔗 使用上方导航栏进入 IDO、挖矿、团队分红、公会分红页面</p><p>⚡ 首次购买需两次确认（授权+购买），授权一次后无需再次授权</p></div>
-    </div>
-    <div id="ido-page" class="page"><div class="grid"><div class="card"><h2>📈 IDO 信息</h2><div class="info-row"><span>开始时间</span><span id="idoStartTime">-</span></div><div class="info-row"><span>结束时间</span><span id="idoEndTime">-</span></div><div class="info-row"><span>状态</span><span id="idoStatus">-</span></div><div class="info-row"><span>兑换比例</span><span id="idoRate">-</span></div><div class="info-row"><span>已售/总量</span><span id="idoProgress">-</span></div><div class="info-row"><span>剩余代币</span><span id="idoRemaining">-</span></div></div><div class="card"><h2>🎯 参与 IDO</h2><div class="reward-rate">🔗 推荐奖励：一级 <span id="level1Rate">1</span>% &nbsp;|&nbsp; 二级 <span id="level2Rate">2</span>%</div><input type="number" id="usdtAmount" placeholder="USDT 数量" step="0.1"><input type="text" id="referrerAddr" placeholder="推荐人钱包地址 (可选)"><button id="buyBtn">🚀 立即购买</button><div id="buyProgress" class="toast-progress" style="display:none; background:#1f3a8a; border-radius:20px; padding:10px; margin-top:10px; text-align:center;"></div><div id="buyResult" style="margin-top:12px;"></div></div></div></div>
-    <div id="mining-page" class="page">
-        <div class="grid">
-            <div class="card"><h2>⛏️ 矿机商城</h2><div id="minerTypesList"></div></div>
-            <div class="card"><h2>📦 我的矿机</h2>
-                <div id="myMinersList"></div>
-                <div style="display:flex; gap:10px; margin-top:10px;">
-                    <button id="claimMiningBtn" style="flex:1;">💎 领取今日释放收益</button>
-                    <button id="refreshMinerListBtn" style="flex:0.3; background:#2f4b8f;">🔄 刷新矿机列表</button>
-                </div>
-                <div id="miningResult"></div>
-            </div>
-        </div>
-    </div>
-    <div id="team-page" class="page"><div class="grid"><div class="card"><h2>👥 团队级别奖励</h2><div id="teamRates"></div><hr><div><strong>🔗 绑定推荐人（团队关系）</strong></div><input type="text" id="bindReferrerAddr" placeholder="上级钱包地址 (0x...)"><button id="bindReferrerBtn">绑定推荐人</button><div id="bindResult"></div></div><div class="card"><h2>🏆 我的团队</h2><div class="info-row"><span>当前级别</span><span id="myLevel">-</span></div><div class="info-row"><span>直推人数</span><span id="directCount">-</span></div><div class="info-row"><span>待领取团队奖励</span><span id="pendingTeamReward">0 RYTC</span></div><button id="claimTeamBtn">🎁 领取团队奖励</button><div id="teamResult"></div></div></div></div>
-    <div id="guild-page" class="page"><div class="grid"><div class="card"><h2>🏛️ 公会系统</h2><p>公会总数: 200个 | 分红比例: 总质押额的1%</p><select id="guildSelect"></select><button id="joinGuildBtn">✅ 加入公会</button></div><div class="card"><h2>📊 我的公会</h2><div class="info-row"><span>我的公会</span><span id="myGuild">未加入</span></div><div class="info-row"><span>公会总质押</span><span id="guildStake">-</span></div><div class="info-row"><span>待领分红</span><span id="guildDividend">-</span></div><button id="claimGuildBtn">💰 领取公会分红</button><div id="guildResult"></div></div></div></div>
-    <div class="footer"><p>⚡ 首次购买需两次确认（授权+购买） | 数据每30秒自动刷新 | 矿机列表可手动刷新</p></div>
 </div>
 <script>
-    // ==================== 多语言词典 ====================
-    const translations = {
-        zh: {
-            tab_ido: "💰 IDO 认购", tab_mining: "⛏️ 矿机挖矿", tab_team: "👥 团队分红", tab_guild: "🏛️ 公会分红", tab_assets: "📊 我的资产",
-            ido_info_title: "📈 IDO 信息", ido_start: "开始时间", ido_end: "结束时间", ido_status: "状态", ido_rate_label: "兑换比例", ido_progress: "已售/总量", ido_remaining: "剩余代币",
-            ido_participate_title: "🎯 参与 IDO", referral_reward: "🔗 推荐奖励：一级", level2: "二级", buy_btn: "🚀 立即购买",
-            mining_shop: "⛏️ 矿机商城", my_miners: "📦 我的矿机", claim_mining_btn: "💎 领取今日释放收益",
-            team_rewards_title: "👥 团队级别奖励", my_team_title: "🏆 我的团队", my_level: "当前级别", direct_count: "直推人数", pending_team_reward: "待领取团队奖励", claim_team_btn: "🎁 领取团队奖励",
-            guild_system_title: "🏛️ 公会系统", guild_desc: "公会总数: 200个 | 分红比例: 总质押额的1%", join_guild_btn: "✅ 加入公会", my_guild_title: "📊 我的公会", my_guild_label: "我的公会", guild_stake_label: "公会总质押", pending_guild_dividend: "待领分红", claim_guild_btn: "💰 领取公会分红",
-            assets_title: "💎 我的资产", rytc_balance: "RYTC 余额", usdt_balance: "USDT 余额", ido_purchased_label: "IDO 已购", pending_mining_reward: "矿机待领取", pending_team_reward_asset: "团队待领取", pending_guild_reward_asset: "公会待领取",
-            referral_info_title: "🔗 推荐信息", my_referrer: "我的推荐人", invite_link: "我的邀请链接", copy_btn: "复制",
-            footer_note: "⚡ 首次购买需两次确认（授权+购买） | 授权一次后后续无需再授权",
-            bind_referral_title: "🔗 绑定推荐人（团队关系）", bind_btn: "绑定推荐人"
-        },
-        en: {
-            tab_ido: "💰 IDO Purchase", tab_mining: "⛏️ Mining", tab_team: "👥 Team Rewards", tab_guild: "🏛️ Guild", tab_assets: "📊 Assets",
-            ido_info_title: "📈 IDO Info", ido_start: "Start Time", ido_end: "End Time", ido_status: "Status", ido_rate_label: "Rate", ido_progress: "Sold/Total", ido_remaining: "Remaining",
-            ido_participate_title: "🎯 Participate IDO", referral_reward: "🔗 Referral: Level1", level2: "Level2", buy_btn: "🚀 Buy Now",
-            mining_shop: "⛏️ Miner Shop", my_miners: "📦 My Miners", claim_mining_btn: "💎 Claim Daily Reward",
-            team_rewards_title: "👥 Team Level Rewards", my_team_title: "🏆 My Team", my_level: "Current Level", direct_count: "Direct Referrals", pending_team_reward: "Pending Team Reward", claim_team_btn: "🎁 Claim",
-            guild_system_title: "🏛️ Guild System", guild_desc: "Total Guilds: 200 | Dividend: 1% of stake", join_guild_btn: "✅ Join Guild", my_guild_title: "📊 My Guild", my_guild_label: "My Guild", guild_stake_label: "Total Stake", pending_guild_dividend: "Pending Dividend", claim_guild_btn: "💰 Claim",
-            assets_title: "💎 My Assets", rytc_balance: "RYTC Balance", usdt_balance: "USDT Balance", ido_purchased_label: "IDO Purchased", pending_mining_reward: "Mining Pending", pending_team_reward_asset: "Team Pending", pending_guild_reward_asset: "Guild Pending",
-            referral_info_title: "🔗 Referral Info", my_referrer: "My Referrer", invite_link: "Invite Link", copy_btn: "Copy",
-            footer_note: "⚡ First purchase requires two confirmations (approve+buy) | No further approval after first",
-            bind_referral_title: "🔗 Bind Referrer (Team)", bind_btn: "Bind Referrer"
-        }
+    const CONFIG={token:"0xfab2Cc41282E20f98d1470802Ac51450EB8E9906",ido:"0x9FFE5621eECda749Dd0dD18Ea90D44C0d079E4C6",mining:"0x4159351051b6840F3bDc5C4F97edA94f10009D5c",team:"0xD33cB0193443042C4f3b8A80f50410700780A58E",guild:"0xDd58b4107716578102840D818B028FE2BE66ab9D",usdt:"0xc2132D05D31c914a87C6611C10748AEb04B58e8F"};
+    const MAX_UINT256="115792089237316195423570985008687907853269984665640564039457584007913129639935";
+    const TOKEN_ABI=["function balanceOf(address) view returns (uint256)","function transfer(address,uint256) returns (bool)","function decimals() view returns (uint8)","function approve(address,uint256) returns (bool)"];
+    const IDO_ABI=["function owner() view returns (address)","function setTime(uint256,uint256)","function setRate(uint256)","function depositTokens(uint256)","function withdrawRemainingTokens()"];
+    const MINING_ABI=["function owner() view returns (address)","function updateMinerType(uint256,uint32,uint256,uint256,uint256,uint256,uint256,bool)","function setMaxDailyClaimTimes(uint256)","function minerTypes(uint256) view returns (uint32,uint256,uint256,uint256,uint256,uint256,uint256,bool)","function addMinerType(uint32,uint256,uint256,uint256,uint256,uint256,bool)"];
+    const MINING_ABI_WITHDRAW=["function withdrawRewardTokens(address,uint256)"];
+    const TEAM_ABI=["function owner() view returns (address)","function setLevelRewardRate(uint256,uint256)","function depositRewardTokens(uint256)","function withdrawRewardTokens(address,uint256)"];
+    const GUILD_ABI=["function owner() view returns (address)","function setGuildStake(uint256,uint256)","function changeGuildOwner(uint256,address)","function setGuildActive(uint256,bool)","function setDividendRate(uint256)","function depositRewardTokens(uint256)"];
+    const GUILD_ABI_WITHDRAW=["function withdrawRewardTokens(address,uint256)"];
+
+    let provider,signer,userAddress,tokenContract,idoContract,miningContract,teamContract,guildContract;
+    let miningWithdraw,guildWithdraw;
+
+    async function refreshBalance(ct){
+        if(!tokenContract)return;
+        try{
+            const dec=await tokenContract.decimals();
+            let bal='0';
+            if(ct==='ido')bal=await tokenContract.balanceOf(CONFIG.ido);
+            else if(ct==='mining')bal=await tokenContract.balanceOf(CONFIG.mining);
+            else if(ct==='team')bal=await tokenContract.balanceOf(CONFIG.team);
+            else if(ct==='guild')bal=await tokenContract.balanceOf(CONFIG.guild);
+            const fmt=parseFloat(ethers.utils.formatUnits(bal,dec)).toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2});
+            document.getElementById(`${ct}Balance`).innerText=fmt;
+        }catch(e){document.getElementById(`${ct}Balance`).innerText='错误';}
+    }
+    async function refreshAllBalances(){await refreshBalance('ido');await refreshBalance('mining');await refreshBalance('team');await refreshBalance('guild');}
+    async function queryMinerParams(){
+        let id=parseInt(document.getElementById('minerTypeId').value);
+        if(isNaN(id)||id<0||id>6){alert('矿机类型ID需为0-6');return;}
+        try{
+            const mt=await miningContract.minerTypes(id);
+            const days=mt[0];
+            const minStake=ethers.utils.formatEther(mt[1]);
+            const maxStake=mt[2].eq(0)?'∞':ethers.utils.formatEther(mt[2]);
+            const ratio=mt[3].toNumber()/100;
+            const limit=mt[4].eq(0)?'不限':mt[4].toString();
+            const totalQty=mt[5].eq(0)?'不限':mt[5].toString();
+            const enabled=mt[7]?'启用':'禁用';
+            document.getElementById('minerParamsDisplay').innerHTML=`<div>📅 天数: ${days}天</div><div>💰 门槛: ${minStake} - ${maxStake} RYTC</div><div>📈 当前释放比例: ${ratio}% (基点: ${mt[3].toNumber()})</div><div>👥 每人限购: ${limit}</div><div>🔢 总数量限制: ${totalQty}</div><div>⚙️ 状态: ${enabled}</div>`;
+            document.getElementById('minerParamsDisplay').style.display='block';
+        }catch(e){alert('查询失败: '+e.message);}
+    }
+
+    document.getElementById('connectBtn').onclick=async()=>{
+        if(!window.ethereum)return alert('安装MetaMask');
+        await window.ethereum.request({method:'eth_requestAccounts'});
+        provider=new ethers.providers.Web3Provider(window.ethereum);
+        signer=provider.getSigner();userAddress=await signer.getAddress();
+        document.getElementById('walletStatus').innerHTML=`连接地址: ${userAddress}`;
+        tokenContract=new ethers.Contract(CONFIG.token,TOKEN_ABI,signer);
+        idoContract=new ethers.Contract(CONFIG.ido,IDO_ABI,signer);
+        miningContract=new ethers.Contract(CONFIG.mining,MINING_ABI,signer);
+        teamContract=new ethers.Contract(CONFIG.team,TEAM_ABI,signer);
+        guildContract=new ethers.Contract(CONFIG.guild,GUILD_ABI,signer);
+        miningWithdraw=new ethers.Contract(CONFIG.mining,MINING_ABI_WITHDRAW,signer);
+        guildWithdraw=new ethers.Contract(CONFIG.guild,GUILD_ABI_WITHDRAW,signer);
+        let idoOwner=await idoContract.owner();
+        if(idoOwner.toLowerCase()===userAddress.toLowerCase()){
+            document.getElementById('ownerCheck').innerHTML='✅ 管理员权限已解锁';
+            document.getElementById('adminPanel').style.display='block';
+            document.getElementById('idoAddr').innerText=CONFIG.ido;
+            document.getElementById('miningAddr').innerText=CONFIG.mining;
+            document.getElementById('teamAddr').innerText=CONFIG.team;
+            document.getElementById('guildAddr').innerText=CONFIG.guild;
+            await refreshAllBalances();
+        }else{document.getElementById('ownerCheck').innerHTML='⛔ 你不是合约所有者';}
     };
-    let currentLang = 'zh';
-    function setLanguage(lang) {
-        currentLang = lang;
-        const t = translations[lang];
-        document.querySelectorAll('[data-i18n]').forEach(el => {
-            const key = el.getAttribute('data-i18n');
-            if (t[key]) el.innerHTML = t[key];
-        });
-        if (t.bind_btn) document.getElementById('bindReferrerBtn') && (document.getElementById('bindReferrerBtn').innerText = t.bind_btn);
-        if (t.copy_btn) document.getElementById('copyLinkBtn') && (document.getElementById('copyLinkBtn').innerText = t.copy_btn);
-    }
-    // 语言切换事件（移动端兼容）
-    const langSelect = document.getElementById('langSelect');
-    if (langSelect) {
-        const langHandler = (e) => setLanguage(e.target.value);
-        langSelect.addEventListener('change', langHandler);
-        langSelect.addEventListener('click', langHandler);
-    }
-    setLanguage('zh');
-
-    // ==================== 合约配置 ====================
-    const CONFIG = {
-        chainId: 137,
-        token: "0xfab2Cc41282E20f98d1470802Ac51450EB8E9906",
-        ido: "0x9FFE5621eECda749Dd0dD18Ea90D44C0d079E4C6",
-        mining: "0x4159351051b6840F3bDc5C4F97edA94f10009D5c",
-        team: "0xD33cB0193443042C4f3b8A80f50410700780A58E",
-        guild: "0xDd58b4107716578102840D818B028FE2BE66ab9D",
-        usdt: "0xc2132D05D31c914a87C6611C10748AEb04B58e8F"
-    };
-    const MAX_UINT256 = "115792089237316195423570985008687907853269984665640564039457584007913129639935";
-
-    const ERC20_ABI = ["function balanceOf(address) view returns (uint256)","function approve(address,uint256) returns (bool)","function allowance(address,address) view returns (uint256)","function decimals() view returns (uint8)","function transfer(address,uint256) returns (bool)"];
-    const IDO_ABI = ["function buy(uint256 usdtAmount, address referrer)","function startTime() view returns (uint256)","function endTime() view returns (uint256)","function rate() view returns (uint256)","function totalIDOAmount() view returns (uint256)","function soldAmount() view returns (uint256)","function level1RewardRate() view returns (uint256)","function level2RewardRate() view returns (uint256)","function referrer(address) view returns (address)","function purchased(address) view returns (uint256)","function getRemainingTokens() view returns (uint256)"];
-    const MINING_ABI = ["function minerTypes(uint256) view returns (uint32 daysDuration, uint256 minStake, uint256 maxStake, uint256 totalRatio, uint256 maxPurchasesPerUser, uint256 totalQuantityLimit, uint256 currentQuantity, bool enabled)","function purchaseMiner(uint256 minerTypeId, uint256 amount)","function claimDailyReward()","function getUserMiners(address) view returns (tuple(uint256,uint256,uint256,uint256,uint256,uint256,bool)[])","function getPendingDailyReward(address) view returns (uint256)","function totalStaked(address) view returns (uint256)","function dailyReleaseTotal(address) view returns (uint256)","function minerTypesLength() view returns (uint256)"];
-    const TEAM_ABI = ["function bindReferral(address)","function claimTeamReward()","function getPendingTeamReward(address) view returns (uint256)","function userLevel(address) view returns (uint8)","function downlinesLength(address) view returns (uint256)","function upline(address) view returns (address)","function levelRewardRates(uint256) view returns (uint256)"];
-    const GUILD_ABI = ["function joinGuild(uint256)","function claimDividend(uint256)","function getGuildInfo(uint256) view returns (string,address,uint256,uint256,bool)","function userGuild(address) view returns (uint256)","function dividendRate() view returns (uint256)"];
-
-    let provider, signer, userAddress;
-    let tokenContract, idoContract, miningContract, teamContract, guildContract, usdtContract;
-    let refreshTimer = null;
-
-    function formatDecimals(amount, decimals) { if (!amount) return "0"; return parseFloat(ethers.utils.formatUnits(amount, decimals)).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 4 }); }
-    function showMessage(elId, msg, isError = false) { const el = document.getElementById(elId); if (el) { el.innerHTML = `<span style="color: ${isError ? '#ff7b72' : '#7effb3'}">${msg}</span>`; setTimeout(() => { if(el) el.innerHTML = ''; }, 8000); } }
-    function showProgress(text, show = true) { const el = document.getElementById('buyProgress'); if (el) { el.style.display = show ? 'block' : 'none'; el.innerText = text; } }
-
-    // 检测钱包 Provider（兼容欧易/币安/TP/MetaMask）
-    function detectProvider() {
-        if (window.okxwallet) return window.okxwallet;
-        if (window.BinanceChain) return window.BinanceChain;
-        return window.ethereum;
-    }
-
-    // 刷新所有数据
-    async function refreshAllData() {
-        if (!userAddress || !tokenContract) return;
+    document.querySelectorAll('.refresh-btn').forEach(btn=>{btn.addEventListener('click',()=>{const type=btn.getAttribute('data-type');if(type)refreshBalance(type);});});
+    document.getElementById('queryMinerBtn').onclick=queryMinerParams;
+    document.getElementById('doTransfer').onclick=async()=>{let to=document.getElementById('transferTo').value.trim(),amt=parseFloat(document.getElementById('transferAmount').value);if(!to||!amt)return alert('填写完整');let dec=await tokenContract.decimals(),wei=ethers.utils.parseUnits(amt.toString(),dec);let tx=await tokenContract.transfer(to,wei);await tx.wait();alert('转账成功');refreshAllBalances();};
+    document.getElementById('setTimeBtn').onclick=async()=>{let s=document.getElementById('idoStart').value,e=document.getElementById('idoEnd').value;if(!s||!e)return;let tx=await idoContract.setTime(s,e);await tx.wait();alert('成功');};
+    document.getElementById('setRateBtn').onclick=async()=>{let r=document.getElementById('idoRate').value;if(!r)return;let tx=await idoContract.setRate(r);await tx.wait();alert('成功');};
+    document.getElementById('idoDepositBtn').onclick=async()=>{let a=parseFloat(document.getElementById('idoDepositAmount').value);if(!a)return;let dec=await tokenContract.decimals(),wei=ethers.utils.parseUnits(a.toString(),dec);let app=await tokenContract.approve(CONFIG.ido,wei);await app.wait();let tx=await idoContract.depositTokens(wei);await tx.wait();alert('存入成功');refreshAllBalances();};
+    document.getElementById('idoWithdrawBtn').onclick=async()=>{if(confirm('提取剩余代币？')){let tx=await idoContract.withdrawRemainingTokens();await tx.wait();alert('提取成功');refreshAllBalances();}};
+    document.getElementById('updateDaysBtn').onclick=async()=>{let id=parseInt(document.getElementById('minerTypeId').value),nd=parseInt(document.getElementById('newDays').value);if(isNaN(id)||id<0||id>6)return alert('矿机类型ID需为0-6');if(isNaN(nd)||nd<=0)return alert('请填写有效的天数');try{let mt=await miningContract.minerTypes(id);let tx=await miningContract.updateMinerType(id,nd,mt[1],mt[2],mt[3],mt[4],mt[5],mt[7]);await tx.wait();alert(`矿机类型 ${id} 天数修改为 ${nd} 天`);await queryMinerParams();}catch(err){alert('修改失败: '+err.message);}};
+    document.getElementById('updateMinerRatioBtn').onclick=async()=>{let id=parseInt(document.getElementById('minerTypeId').value),nr=parseInt(document.getElementById('totalRatio').value);if(isNaN(id)||id<0||id>6)return alert('矿机类型ID需为0-6');if(isNaN(nr)||nr<=0)return alert('请填写有效的释放比例（基点）');try{let mt=await miningContract.minerTypes(id);let tx=await miningContract.updateMinerType(id,mt[0],mt[1],mt[2],nr,mt[4],mt[5],mt[7]);await tx.wait();alert(`矿机类型 ${id} 释放比例修改为 ${nr/100}%`);await queryMinerParams();}catch(err){alert('修改失败: '+err.message);}};
+    document.getElementById('updateMinerStatusBtn').onclick=async()=>{let id=parseInt(document.getElementById('minerTypeId').value),en=document.getElementById('minerEnabled').value==='true';let mt=await miningContract.minerTypes(id);let tx=await miningContract.updateMinerType(id,mt[0],mt[1],mt[2],mt[3],mt[4],mt[5],en);await tx.wait();alert('状态修改成功');await queryMinerParams();};
+    
+    // 修复添加矿机逻辑：移除对 minerTypesLength 的依赖
+    document.getElementById('addMinerTypeBtn').onclick = async () => {
         try {
-            const rytcBal = await tokenContract.balanceOf(userAddress);
-            const rytcFmt = formatDecimals(rytcBal, 18);
-            document.getElementById('rytcBalanceHome') && (document.getElementById('rytcBalanceHome').innerText = rytcFmt);
-            const usdtBal = await usdtContract.balanceOf(userAddress);
-            const usdtDec = await usdtContract.decimals();
-            const usdtFmt = formatDecimals(usdtBal, usdtDec);
-            document.getElementById('usdtBalanceHome') && (document.getElementById('usdtBalanceHome').innerText = usdtFmt);
-            
-            if (idoContract) {
-                const start = await idoContract.startTime(); const end = await idoContract.endTime(); const rate = await idoContract.rate();
-                const total = await idoContract.totalIDOAmount(); const sold = await idoContract.soldAmount(); const remaining = await idoContract.getRemainingTokens();
-                const l1 = await idoContract.level1RewardRate(); const l2 = await idoContract.level2RewardRate(); const purchased = await idoContract.purchased(userAddress);
-                document.getElementById('idoStartTime').innerText = new Date(start.toNumber()*1000).toLocaleString();
-                document.getElementById('idoEndTime').innerText = new Date(end.toNumber()*1000).toLocaleString();
-                const now = Date.now()/1000; let status = '';
-                if (now < start.toNumber()) status = '<span class="status-coming">即将开始</span>';
-                else if (now <= end.toNumber()) status = '<span class="status-active">进行中</span>';
-                else status = '<span class="status-ended">已结束</span>';
-                document.getElementById('idoStatus').innerHTML = status;
-                document.getElementById('idoRate').innerText = `1 USDT = ${rate.toNumber()} RYTC`;
-                document.getElementById('idoProgress').innerText = `${formatDecimals(sold, 18)} / ${formatDecimals(total, 18)}`;
-                document.getElementById('idoRemaining').innerText = `${formatDecimals(remaining, 18)} RYTC`;
-                document.getElementById('level1Rate').innerText = (l1.toNumber()/100).toString();
-                document.getElementById('level2Rate').innerText = (l2.toNumber()/100).toString();
-                document.getElementById('idoPurchased') && (document.getElementById('idoPurchased').innerText = formatDecimals(purchased, 18));
-                document.getElementById('idoSoldHome') && (document.getElementById('idoSoldHome').innerText = formatDecimals(sold, 18));
-                const idoReferrer = await idoContract.referrer(userAddress);
-                document.getElementById('myReferrer').innerHTML = (idoReferrer === ethers.constants.AddressZero) ? '未绑定' : idoReferrer.slice(0,6)+'...'+idoReferrer.slice(-4);
-                document.getElementById('inviteLink').innerHTML = window.location.origin + window.location.pathname + '?ref=' + userAddress;
-            }
-            if (miningContract) {
-                const pending = await miningContract.getPendingDailyReward(userAddress);
-                const pendingFmt = formatDecimals(pending, 18);
-                document.getElementById('pendingMiningReward') && (document.getElementById('pendingMiningReward').innerText = pendingFmt);
-                document.getElementById('pendingMiningRewardHome') && (document.getElementById('pendingMiningRewardHome').innerText = pendingFmt);
-            }
-            if (teamContract) {
-                const teamPendingWei = await teamContract.getPendingTeamReward(userAddress);
-                const teamFmt = formatDecimals(teamPendingWei, 18);
-                document.getElementById('pendingTeamReward') && (document.getElementById('pendingTeamReward').innerText = teamFmt);
-                document.getElementById('pendingTeamRewardHome') && (document.getElementById('pendingTeamRewardHome').innerText = teamFmt);
-                const levelMap = ['None','T','T1','T2','T3','T4','T5','T6','T7'];
-                const levelVal = await teamContract.userLevel(userAddress);
-                document.getElementById('myLevel') && (document.getElementById('myLevel').innerText = levelMap[levelVal] || 'None');
-                const downCount = await teamContract.downlinesLength(userAddress);
-                document.getElementById('directCount') && (document.getElementById('directCount').innerText = downCount.toString());
-                let ratesHtml = '';
-                for (let i = 1; i <= 7; i++) {
-                    try { const rate = await teamContract.levelRewardRates(i); ratesHtml += `<div>T${i}: ${rate.toNumber()/100}% 下级释放额</div>`; } catch(e) {}
-                }
-                document.getElementById('teamRates') && (document.getElementById('teamRates').innerHTML = ratesHtml);
-            }
-            if (guildContract) {
-                let guildId = await guildContract.userGuild(userAddress);
-                if (guildId.eq(0)) {
-                    for (let i = 1; i <= 200; i++) {
-                        try {
-                            const info = await guildContract.getGuildInfo(i);
-                            if (info.owner.toLowerCase() === userAddress.toLowerCase()) {
-                                guildId = i;
-                                console.log(`用户是公会 ${i} 的会长`);
-                                break;
-                            }
-                        } catch(e) {
-                            console.warn(`读取公会 ${i} 信息失败，继续下一个:`, e);
-                            continue;
-                        }
-                    }
-                }
-                if (!guildId.eq(0)) {
-                    const info = await guildContract.getGuildInfo(guildId);
-                    document.getElementById('myGuild').innerHTML = `公会 ${guildId}`;
-                    document.getElementById('guildStake').innerText = formatDecimals(info.totalStake, 18);
-                    const divFmt = formatDecimals(info.pendingDividend, 18);
-                    document.getElementById('guildDividend').innerText = divFmt;
-                    document.getElementById('pendingGuildDividendHome') && (document.getElementById('pendingGuildDividendHome').innerText = divFmt);
-                } else {
-                    document.getElementById('myGuild').innerHTML = '未加入';
-                }
-            }
-
-            const decimals = await tokenContract.decimals();
-            const miningBal = await tokenContract.balanceOf(CONFIG.mining);
-            document.getElementById('miningBalanceHome') && (document.getElementById('miningBalanceHome').innerText = formatDecimals(miningBal, decimals));
-            const guildBal = await tokenContract.balanceOf(CONFIG.guild);
-            document.getElementById('guildBalanceHome') && (document.getElementById('guildBalanceHome').innerText = formatDecimals(guildBal, decimals));
-            const teamBal = await tokenContract.balanceOf(CONFIG.team);
-            document.getElementById('teamBalanceHome') && (document.getElementById('teamBalanceHome').innerText = formatDecimals(teamBal, decimals));
-        } catch(e) { console.error(e); }
-    }
-
-    // 矿机商城加载
-    async function loadMinerTypes() {
-        if (!miningContract) return;
-        const container = document.getElementById('minerTypesList');
-        container.innerHTML = '<div>加载中...</div>';
-        try {
-            let types = [];
-            for (let i = 0; i < 7; i++) {
-                try {
-                    const mt = await miningContract.minerTypes(i);
-                    if (mt && mt.enabled) {
-                        types.push({ id: i, days: mt.daysDuration, minStake: ethers.utils.formatEther(mt.minStake), maxStake: mt.maxStake.eq(0) ? '∞' : ethers.utils.formatEther(mt.maxStake), ratio: mt.totalRatio.toNumber()/100, limit: mt.maxPurchasesPerUser.eq(0) ? '不限' : mt.maxPurchasesPerUser.toString() });
-                    }
-                } catch(e) { break; }
-            }
-            if (types.length === 0) { container.innerHTML = '<p>暂无可用矿机</p>'; return; }
-            let html = '';
-            for (let t of types) {
-                html += `<div class="miner-item">
-                            <div><strong>${t.days}天矿机</strong> (释放 ${t.ratio}%)</div>
-                            <div>门槛: ${t.minStake} - ${t.maxStake} RYTC</div>
-                            <div>限购: ${t.limit}</div>
-                            <input type="number" id="minerAmount_${t.id}" placeholder="购买数量 (RYTC)" step="10">
-                            <button class="buyMinerBtn" data-id="${t.id}">购买 ${t.days}天矿机</button>
-                         </div>`;
-            }
-            container.innerHTML = html;
-            document.querySelectorAll('.buyMinerBtn').forEach(btn => {
-                btn.addEventListener('click', async (e) => {
-                    const typeId = parseInt(btn.getAttribute('data-id'));
-                    const amountInput = document.getElementById(`minerAmount_${typeId}`);
-                    const amount = amountInput.value;
-                    if (!amount || parseFloat(amount) <= 0) { alert('输入有效数量'); return; }
-                    await purchaseMiner(typeId, ethers.utils.parseEther(amount));
-                });
-            });
-        } catch(e) { console.error(e); container.innerHTML = '<p>加载失败，请检查合约地址</p>'; }
-    }
-
-    async function purchaseMiner(typeId, amountWei) {
-        if (!userAddress) { alert('请先连接钱包'); return; }
-        try {
-            const allowance = await tokenContract.allowance(userAddress, CONFIG.mining);
-            if (allowance.lt(amountWei)) {
-                const approveTx = await tokenContract.approve(CONFIG.mining, MAX_UINT256);
-                await approveTx.wait();
-            }
-            const tx = await miningContract.purchaseMiner(typeId, amountWei);
-            showMessage('miningResult', '⏳ 购买矿机中...');
-            await tx.wait();
-            showMessage('miningResult', '✅ 矿机购买成功！正在刷新列表...');
-            await new Promise(resolve => setTimeout(resolve, 4000));
-            await renderMyMiners();
-            await refreshAllData();
-            setTimeout(async () => {
-                await renderMyMiners();
-                showMessage('miningResult', '✅ 矿机列表已更新', false);
-            }, 2000);
-        } catch(err) { showMessage('miningResult', '❌ '+err.message, true); }
-    }
-
-    async function renderMyMiners() {
-        if (!miningContract || !userAddress) {
-            console.warn("renderMyMiners: miningContract或userAddress未就绪");
-            return;
-        }
-        try {
-            console.log("正在获取矿机列表，用户地址:", userAddress);
-            const miners = await miningContract.getUserMiners(userAddress);
-            console.log("矿机数量:", miners.length, miners);
-            const container = document.getElementById('myMinersList');
-            if (!miners.length) {
-                container.innerHTML = '<p>暂无矿机</p>';
+            if (typeof miningContract.addMinerType !== 'function') {
+                alert('当前挖矿合约不支持添加矿机类型。请先升级合约，添加 addMinerType 函数。');
                 return;
             }
-            let html = '';
-            for (let m of miners) {
-                if (!m.active) continue;
-                const mt = await miningContract.minerTypes(m.minerTypeId);
-                const days = mt.daysDuration;
-                const totalRelease = ethers.utils.formatEther(m.totalRelease);
-                const claimed = ethers.utils.formatEther(m.claimedAmount);
-                const remaining = ethers.utils.formatEther(m.totalRelease.sub(m.claimedAmount));
-                const endDate = new Date(m.endTime.toNumber()*1000).toLocaleDateString();
-                html += `<div class="miner-item">
-                            <div><strong>${days}天矿机</strong> | 投入: ${ethers.utils.formatEther(m.amount)} RYTC</div>
-                            <div>总释放: ${totalRelease} | 已领: ${claimed} | 剩余: ${remaining}</div>
-                            <div>到期: ${endDate}</div>
-                         </div>`;
-            }
-            container.innerHTML = html;
-        } catch(e) {
-            console.error("渲染矿机列表失败:", e);
-            document.getElementById('myMinersList').innerHTML = '<p>加载失败，请点击"刷新矿机列表"重试</p>';
-        }
-    }
-
-    document.getElementById('refreshMinerListBtn') && (document.getElementById('refreshMinerListBtn').onclick = async () => {
-        if (!miningContract) { alert('合约未初始化'); return; }
-        showMessage('miningResult', '🔄 刷新中...', false);
-        await renderMyMiners();
-        showMessage('miningResult', '✅ 列表已刷新', false);
-    });
-
-    async function claimMiningReward() {
-        try { const tx = await miningContract.claimDailyReward(); showMessage('miningResult','⏳ 领取中'); await tx.wait(); showMessage('miningResult','✅ 已到账'); await refreshAllData(); await renderMyMiners(); } 
-        catch(err) { showMessage('miningResult','❌ '+err.message, true); }
-    }
-    document.getElementById('claimMiningBtn').onclick = claimMiningReward;
-
-    // 复制邀请链接（兼容移动端）
-    function fallbackCopy(text) {
-        const textarea = document.createElement('textarea');
-        textarea.value = text;
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
-        alert(translations[currentLang].copy_btn + ' 成功');
-    }
-    document.getElementById('copyLinkBtn').onclick = () => {
-        const link = document.getElementById('inviteLink').innerText;
-        if (!link) return;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(link).then(() => {
-                alert(translations[currentLang].copy_btn + ' 成功');
-            }).catch(() => fallbackCopy(link));
-        } else {
-            fallbackCopy(link);
-        }
-    };
-
-    document.getElementById('buyBtn').onclick = async () => {
-        if (!userAddress) { alert('请先连接钱包'); return; }
-        const usdtAmountInput = parseFloat(document.getElementById('usdtAmount').value);
-        if (isNaN(usdtAmountInput) || usdtAmountInput <= 0) { alert('请输入有效的USDT数量'); return; }
-        const referrer = document.getElementById('referrerAddr').value.trim() || ethers.constants.AddressZero;
-        const usdtDecimals = await usdtContract.decimals();
-        const amountWei = ethers.utils.parseUnits(usdtAmountInput.toString(), usdtDecimals);
-        showProgress('🔄 检查授权状态...', true);
-        document.getElementById('buyBtn').disabled = true;
-        try {
-            const allowance = await usdtContract.allowance(userAddress, CONFIG.ido);
-            if (allowance.lt(amountWei)) {
-                showProgress('🔓 需要授权 USDT...', true);
-                const approveTx = await usdtContract.approve(CONFIG.ido, MAX_UINT256);
-                await approveTx.wait();
-                showProgress('✅ 授权成功，正在购买...', true);
-            } else { showProgress('✅ 授权充足，直接购买...', true); }
-            const buyTx = await idoContract.buy(amountWei, referrer);
-            showProgress('⏳ 购买交易已提交...', true);
-            await buyTx.wait();
-            showProgress('🎉 购买成功！', true);
-            showMessage('buyResult', '购买成功！代币已到账');
-            await refreshAllData();
-            document.getElementById('usdtAmount').value = '';
-        } catch(err) {
-            console.error(err);
-            let errorMsg = err.message || '';
-            if (errorMsg.includes('user rejected')) errorMsg = '您取消了授权或购买操作';
-            else if (errorMsg.includes('USDT transfer failed')) errorMsg = 'USDT 转账失败';
-            else if (errorMsg.includes('IDO not active')) errorMsg = 'IDO 未开始或已结束';
-            else if (errorMsg.includes('Exceeds total IDO amount')) errorMsg = '购买量超过剩余额度';
-            showMessage('buyResult', `❌ 失败：${errorMsg}`, true);
-        } finally {
-            document.getElementById('buyBtn').disabled = false;
-            setTimeout(() => showProgress('', false), 3000);
-        }
-    };
-
-    document.getElementById('bindReferrerBtn').onclick = async () => {
-        if (!userAddress) { alert('请先连接钱包'); return; }
-        const uplineAddr = document.getElementById('bindReferrerAddr').value.trim();
-        if (!ethers.utils.isAddress(uplineAddr)) { alert('请输入有效的钱包地址'); return; }
-        if (uplineAddr.toLowerCase() === userAddress.toLowerCase()) { alert('不能绑定自己'); return; }
-        try {
-            const currentUpline = await teamContract.upline(userAddress);
-            if (currentUpline !== ethers.constants.AddressZero) { alert(`您已经绑定了推荐人：${currentUpline.slice(0,6)}...${currentUpline.slice(-4)}，不能重复绑定`); return; }
-        } catch(e) { console.error(e); }
-        try {
-            const btn = document.getElementById('bindReferrerBtn');
-            btn.disabled = true;
-            btn.innerText = '绑定中...';
-            const tx = await teamContract.bindReferral(uplineAddr);
+            let days = parseInt(document.getElementById('addDays').value);
+            let minStake = parseFloat(document.getElementById('addMinStake').value);
+            let maxStake = parseFloat(document.getElementById('addMaxStake').value);
+            let totalRatio = parseInt(document.getElementById('addTotalRatio').value);
+            let maxPurchases = parseInt(document.getElementById('addMaxPurchases').value);
+            let totalLimit = parseInt(document.getElementById('addTotalLimit').value);
+            
+            if (isNaN(days) || days <= 0) { alert('天数必须为正整数'); return; }
+            if (isNaN(minStake) || minStake <= 0) { alert('最低质押必须为正数'); return; }
+            if (isNaN(totalRatio) || totalRatio <= 0) { alert('释放比例必须为正整数（基点）'); return; }
+            if (isNaN(maxPurchases)) maxPurchases = 0;
+            if (isNaN(totalLimit)) totalLimit = 0;
+            
+            const decimals = await tokenContract.decimals();
+            const minStakeWei = ethers.utils.parseUnits(minStake.toString(), decimals);
+            const maxStakeWei = (maxStake === 0 || isNaN(maxStake)) ? 0 : ethers.utils.parseUnits(maxStake.toString(), decimals);
+            
+            const tx = await miningContract.addMinerType(days, minStakeWei, maxStakeWei, totalRatio, maxPurchases, totalLimit, true);
             await tx.wait();
-            alert('绑定成功！');
-            await refreshAllData();
-            document.getElementById('bindReferrerAddr').value = '';
-        } catch(err) {
+            alert(`新矿机添加成功！请前往用户端刷新页面查看新矿机。`);
+            // 可选：重新查询当前矿机参数显示（虽然新矿机ID未知，但可以提醒）
+            queryMinerParams();
+        } catch (err) {
             console.error(err);
-            alert('绑定失败: ' + (err.message || '请检查网络或合约'));
-        } finally {
-            const btn = document.getElementById('bindReferrerBtn');
-            btn.disabled = false;
-            btn.innerText = translations[currentLang].bind_btn;
+            alert('添加失败: ' + (err.message || '请检查输入参数或合约权限'));
         }
     };
-
-    // 连接钱包（兼容欧易/币安/TP/MetaMask）
-    async function connectWallet() {
-        const providerInstance = detectProvider();
-        if (!providerInstance) {
-            alert('未检测到钱包，请安装 MetaMask 或使用欧易/币安 Web3 钱包');
-            return;
-        }
-        try {
-            // 请求账户授权
-            await providerInstance.request({ method: 'eth_requestAccounts' });
-            const web3Provider = new ethers.providers.Web3Provider(providerInstance);
-            const network = await web3Provider.getNetwork();
-            let chainId = network.chainId;
-            if (typeof chainId === 'string' && chainId.startsWith('0x')) {
-                chainId = parseInt(chainId, 16);
-            }
-            if (chainId !== CONFIG.chainId) {
-                // 尝试自动切换网络
-                try {
-                    await providerInstance.request({
-                        method: 'wallet_switchEthereumChain',
-                        params: [{ chainId: `0x${CONFIG.chainId.toString(16)}` }],
-                    });
-                } catch (switchError) {
-                    alert(`请手动切换到 Polygon 主网 (Chain ID: ${CONFIG.chainId})`);
-                    return;
-                }
-            }
-            signer = web3Provider.getSigner();
-            userAddress = await signer.getAddress();
-            document.getElementById('walletInfo').innerHTML = `📍 ${userAddress.slice(0,6)}...${userAddress.slice(-4)}`;
-            document.getElementById('connectBtn').innerHTML = '✅ 已连接';
-            tokenContract = new ethers.Contract(CONFIG.token, ERC20_ABI, signer);
-            usdtContract = new ethers.Contract(CONFIG.usdt, ERC20_ABI, signer);
-            idoContract = new ethers.Contract(CONFIG.ido, IDO_ABI, signer);
-            miningContract = new ethers.Contract(CONFIG.mining, MINING_ABI, signer);
-            teamContract = new ethers.Contract(CONFIG.team, TEAM_ABI, signer);
-            guildContract = new ethers.Contract(CONFIG.guild, GUILD_ABI, signer);
-            await refreshAllData();
-            await loadMinerTypes();
-            await renderMyMiners();
-
-            const urlParams = new URLSearchParams(window.location.search);
-            const refAddress = urlParams.get('ref');
-            if (refAddress && ethers.utils.isAddress(refAddress) && refAddress.toLowerCase() !== userAddress.toLowerCase()) {
-                document.getElementById('referrerAddr').value = refAddress;
-                document.getElementById('bindReferrerAddr').value = refAddress;
-                showMessage('bindResult', '检测到推荐链接，购买IDO时将自动使用该推荐人；请手动点击“绑定推荐人”以建立团队关系（可选）', false);
-            }
-
-            if (refreshTimer) clearInterval(refreshTimer);
-            refreshTimer = setInterval(async () => { if(userAddress) await refreshAllData(); await renderMyMiners(); }, 30000);
-        } catch(e) {
-            console.error(e);
-            alert('连接钱包失败，请重试');
-        }
-    }
-    document.getElementById('connectBtn').onclick = connectWallet;
-
-    document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const tid = btn.getAttribute('data-page');
-            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-            document.getElementById(`${tid}-page`).classList.add('active');
-            if (tid === 'mining') { loadMinerTypes(); renderMyMiners(); }
-            refreshAllData();
-        });
-    });
-    function initGuildSelect() { const sel = document.getElementById('guildSelect'); sel.innerHTML = ''; for(let i=1;i<=200;i++){ const opt=document.createElement('option'); opt.value=i; opt.textContent=`公会 ${i}`; sel.appendChild(opt); } }
-    initGuildSelect();
-    document.getElementById('claimTeamBtn').onclick = async () => { try { const tx = await teamContract.claimTeamReward(); await tx.wait(); alert('领取成功'); await refreshAllData(); } catch(e) { alert('失败: '+e.message); } };
-    document.getElementById('joinGuildBtn').onclick = async () => { const gid = parseInt(document.getElementById('guildSelect').value); if(!gid) return; try { const tx = await guildContract.joinGuild(gid); await tx.wait(); alert('加入成功'); await refreshAllData(); } catch(e) { alert('失败: '+e.message); } };
-    document.getElementById('claimGuildBtn').onclick = async () => {
-        let gid = await guildContract.userGuild(userAddress);
-        if (gid.eq(0)) {
-            for (let i=1;i<=200;i++) {
-                try {
-                    const info = await guildContract.getGuildInfo(i);
-                    if (info.owner.toLowerCase() === userAddress.toLowerCase()) { gid = i; break; }
-                } catch(e) { continue; }
-            }
-            if (gid.eq(0)) { alert('未加入公会且不是会长'); return; }
-        }
-        try { const tx = await guildContract.claimDividend(gid); await tx.wait(); alert('领取成功'); await refreshAllData(); } catch(e) { alert('失败: '+e.message); }
-    };
-    // 轮播图
-    let currentSlide = 0;
-    const slides = document.querySelectorAll('.carousel-item');
-    const dotsContainer = document.getElementById('carouselDots');
-    function updateCarousel() {
-        const inner = document.getElementById('carouselInner');
-        inner.style.transform = `translateX(-${currentSlide * 100}%)`;
-        document.querySelectorAll('.dot').forEach((dot, idx) => { dot.classList.toggle('active', idx === currentSlide); });
-    }
-    function nextSlide() { currentSlide = (currentSlide + 1) % slides.length; updateCarousel(); }
-    function prevSlide() { currentSlide = (currentSlide - 1 + slides.length) % slides.length; updateCarousel(); }
-    document.getElementById('carouselNext').onclick = nextSlide;
-    document.getElementById('carouselPrev').onclick = prevSlide;
-    for (let i = 0; i < slides.length; i++) {
-        const dot = document.createElement('div'); dot.classList.add('dot'); dot.onclick = () => { currentSlide = i; updateCarousel(); };
-        dotsContainer.appendChild(dot);
-    }
-    updateCarousel();
-    setInterval(nextSlide, 5000);
-
-    window.ethereum?.on('chainChanged',()=>window.location.reload());
-    window.ethereum?.on('accountsChanged',()=>connectWallet());
-    // 对于欧易/币安钱包，也需要监听账户切换
-    if (window.okxwallet) window.okxwallet.on('accountsChanged', () => connectWallet());
-    if (window.BinanceChain) window.BinanceChain.on('accountsChanged', () => connectWallet());
+    
+    document.getElementById('setMaxClaimBtn').onclick=async()=>{let max=parseInt(document.getElementById('maxClaimTimes').value);if(!max)return;let tx=await miningContract.setMaxDailyClaimTimes(max);await tx.wait();alert('成功');};
+    document.getElementById('fundMiningBtn').onclick=async()=>{let a=parseFloat(document.getElementById('miningFundAmount').value);if(!a)return;let dec=await tokenContract.decimals(),wei=ethers.utils.parseUnits(a.toString(),dec);let tx=await tokenContract.transfer(CONFIG.mining,wei);await tx.wait();alert('转入成功');refreshAllBalances();};
+    document.getElementById('withdrawMiningBtn').onclick=async()=>{let to=document.getElementById('miningWithdrawTo').value.trim(),amt=parseFloat(document.getElementById('miningWithdrawAmount').value);if(!to||!amt)return alert('请填写接收地址和提取数量');if(!ethers.utils.isAddress(to))return alert('无效的接收地址');let dec=await tokenContract.decimals(),wei=ethers.utils.parseUnits(amt.toString(),dec);try{let tx=await miningWithdraw.withdrawRewardTokens(to,wei);await tx.wait();alert(`成功提取 ${amt} RYTC 到 ${to}`);refreshAllBalances();}catch(err){alert('提取失败: '+err.message);}};
+    document.getElementById('setLevelRateBtn').onclick=async()=>{let idx=parseInt(document.getElementById('levelIndex').value),rate=parseInt(document.getElementById('newRate').value);if(!rate)return;let tx=await teamContract.setLevelRewardRate(idx,rate);await tx.wait();alert('成功');};
+    document.getElementById('fundTeamBtn').onclick=async()=>{let a=parseFloat(document.getElementById('teamFundAmount').value);if(!a)return;let dec=await tokenContract.decimals(),wei=ethers.utils.parseUnits(a.toString(),dec);let app=await tokenContract.approve(CONFIG.team,wei);await app.wait();let tx=await teamContract.depositRewardTokens(wei);await tx.wait();alert('转入成功');refreshAllBalances();};
+    document.getElementById('withdrawTeamBtn').onclick=async()=>{let to=document.getElementById('withdrawTo').value.trim(),amt=parseFloat(document.getElementById('withdrawAmount').value);if(!to||!amt)return alert('请填写接收地址和提取数量');if(!ethers.utils.isAddress(to))return alert('无效地址');let dec=await tokenContract.decimals(),wei=ethers.utils.parseUnits(amt.toString(),dec);try{let tx=await teamContract.withdrawRewardTokens(to,wei);await tx.wait();alert(`成功提取 ${amt} RYTC 到 ${to}`);refreshAllBalances();}catch(err){alert('提取失败: '+err.message);}};
+    document.getElementById('changeGuildOwnerBtn').onclick=async()=>{let gid=parseInt(document.getElementById('guildId').value),newOwner=document.getElementById('newOwner').value.trim();if(!gid||!newOwner)return alert('填写公会ID和会长地址');let tx=await guildContract.changeGuildOwner(gid,newOwner);await tx.wait();alert('会长更换成功');};
+    document.getElementById('setGuildStakeBtn').onclick=async()=>{let gid=parseInt(document.getElementById('guildId').value),stake=parseFloat(document.getElementById('guildStake').value);if(!gid||isNaN(stake))return;let dec=await tokenContract.decimals(),stakeWei=ethers.utils.parseUnits(stake.toString(),dec);let tx=await guildContract.setGuildStake(gid,stakeWei);await tx.wait();alert('质押额设置成功');};
+    document.getElementById('setGuildActiveBtn').onclick=async()=>{let gid=parseInt(document.getElementById('guildId').value),active=document.getElementById('guildActive').value==='true';let tx=await guildContract.setGuildActive(gid,active);await tx.wait();alert('状态修改成功');};
+    document.getElementById('setDividendRateBtn').onclick=async()=>{let rate=parseInt(document.getElementById('dividendRate').value);if(!rate)return;let tx=await guildContract.setDividendRate(rate);await tx.wait();alert('分红比例修改成功');};
+    document.getElementById('fundGuildBtn').onclick=async()=>{let a=parseFloat(document.getElementById('guildFundAmount').value);if(!a)return;let dec=await tokenContract.decimals(),wei=ethers.utils.parseUnits(a.toString(),dec);let tx=await tokenContract.transfer(CONFIG.guild,wei);await tx.wait();alert('转入公会合约成功');refreshAllBalances();};
+    document.getElementById('withdrawGuildBtn').onclick=async()=>{let to=document.getElementById('guildWithdrawTo').value.trim(),amt=parseFloat(document.getElementById('guildWithdrawAmount').value);if(!to||!amt)return alert('请填写接收地址和提取数量');if(!ethers.utils.isAddress(to))return alert('无效地址');let dec=await tokenContract.decimals(),wei=ethers.utils.parseUnits(amt.toString(),dec);try{let tx=await guildWithdraw.withdrawRewardTokens(to,wei);await tx.wait();alert(`成功提取 ${amt} RYTC 到 ${to}`);refreshAllBalances();}catch(err){alert('提取失败: '+err.message);}};
 </script>
 </body>
 </html>
