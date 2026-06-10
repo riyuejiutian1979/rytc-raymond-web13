@@ -1,200 +1,469 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RYTC 管理员控制台</title>
-    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
-    <style>
-        *{margin:0;padding:0;box-sizing:border-box}
-        body{font-family:'Segoe UI',system-ui;background:#0a0f1e;color:#eef;padding:20px}
-        .container{max-width:1400px;margin:0 auto}
-        h1{margin-bottom:20px;border-left:4px solid #2a6df4;padding-left:16px}
-        .card{background:#141b2b;border-radius:24px;padding:20px;margin-bottom:20px;border:1px solid #2a3a5a}
-        .card h2{margin-bottom:16px;color:#7aa9ff}
-        .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:20px}
-        button{background:#2a6df4;border:none;color:white;padding:8px 16px;border-radius:40px;cursor:pointer;margin-top:8px}
-        input,select{background:#0f1622;border:1px solid #2a3a5a;color:#eef;padding:8px 12px;border-radius:40px;width:100%;margin:8px 0}
-        .flex{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-        .status{background:#0f1622;border-radius:20px;padding:12px;font-family:monospace;margin-bottom:16px}
-        hr{margin:12px 0;border-color:#2a3a5a}
-        .warning-text{color:#ffaa66;font-size:12px;margin-top:4px}
-        .balance-row{display:flex;justify-content:space-between;background:#0f1622;border-radius:20px;padding:8px 12px;margin:8px 0;font-size:14px}
-        .refresh-btn{background:#2f4b8f;padding:4px 12px;font-size:12px;margin-left:10px;cursor:pointer}
-        .param-info{background:#0f1622;border-radius:16px;padding:8px;margin:8px 0;font-size:13px}
-        .note{color:#88aaff;font-size:12px;margin-top:5px}
+    <title>团队建设 | Team Building - Raymond Chain</title>
+    <!-- 公共资源 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+
+    <!-- 主题配色 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#050A18',
+                        secondary: '#8B5CF6',
+                        accent: '#38BDF8',
+                        dark: '#030712',
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .text-gradient {
+                background-clip: text;
+                -webkit-background-clip: text;
+                color: transparent;
+            }
+            .bg-glass {
+                backdrop-filter: blur(14px);
+                -webkit-backdrop-filter: blur(14px);
+            }
+            .card-hover {
+                @apply hover:border-accent/50 hover:shadow-lg hover:shadow-accent/20 transition-all duration-300;
+            }
+            .animate-float-slow {
+                animation: floatSlow 4s ease-in-out infinite;
+            }
+            /* 双语控制 */
+            .lang-zh { display: none; }
+            .lang-en { display: inline; }
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        /* 粒子背景 */
+        #particles-js {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: 0;
+        }
     </style>
 </head>
-<body>
-<div class="container">
-    <h1>🔐 RYTC 管理员控制台</h1>
-    <div class="card">
-        <button id="connectBtn">连接 MetaMask</button>
-        <div id="walletStatus" class="status"></div>
-        <div id="ownerCheck" style="color:#ffaa66;"></div>
-    </div>
-    <div id="adminPanel" style="display:none;">
-        <div class="card"><h2>💰 代币转账</h2><div class="flex"><input type="text" id="transferTo" placeholder="接收地址" style="flex:2"><input type="number" id="transferAmount" placeholder="数量 (RYTC)" step="any" style="flex:1"><button id="doTransfer">转账</button></div></div>
-        <div class="grid">
-            <div class="card"><h2>📊 IDO 合约</h2><div>地址: <span id="idoAddr"></span></div><div class="balance-row"><span>💰 合约余额:</span><span id="idoBalance">-</span><button class="refresh-btn" data-type="ido">刷新</button></div><hr><div>开始时间戳: <input type="number" id="idoStart"></div><div>结束时间戳: <input type="number" id="idoEnd"></div><button id="setTimeBtn">修改时间</button><hr><div>比例 (1 USDT = ? RYTC): <input type="number" id="idoRate"></div><button id="setRateBtn">修改比例</button><hr><div>存入 RYTC: <input type="number" id="idoDepositAmount"></div><button id="idoDepositBtn">存入</button><hr><button id="idoWithdrawBtn">提取剩余</button></div>
-            <div class="card"><h2>⛏️ 挖矿合约</h2><div>地址: <span id="miningAddr"></span></div><div class="balance-row"><span>💰 合约余额:</span><span id="miningBalance">-</span><button class="refresh-btn" data-type="mining">刷新</button></div><hr>
-                <div><strong>📌 矿机类型说明：</strong> ID0=7天, ID1=30天, ID2=90天, ID3=180天, ID4=360天, ID5=725天, ID6=2075天</div>
-                <div>矿机类型ID: <input type="number" id="minerTypeId" placeholder="0~6" value="0"></div><button id="queryMinerBtn">查询当前矿机参数</button><div id="minerParamsDisplay" class="param-info" style="display:none"></div><hr>
-                <div><strong>⚙️ 修改矿机参数</strong></div>
-                <div>新天数: <input type="number" id="newDays" placeholder="天数"></div><button id="updateDaysBtn">修改天数</button><div class="note">⚠️ 只影响新购买的矿机，已购矿机不变</div>
-                <div>新释放比例 (基点, 150% = 15000): <input type="number" id="totalRatio" placeholder="总释放比例"></div><button id="updateMinerRatioBtn">修改比例</button>
-                <div>启用/禁用: <select id="minerEnabled"><option value="true">启用</option><option value="false">禁用</option></select></div><button id="updateMinerStatusBtn">修改状态</button><hr>
-                <div><strong>➕ 添加新矿机类型</strong></div>
-                <div>天数: <input type="number" id="addDays" placeholder="天数" value="0"></div>
-                <div>最低质押 (RYTC): <input type="number" id="addMinStake" placeholder="最低数量" value="100"></div>
-                <div>最高质押 (RYTC): <input type="number" id="addMaxStake" placeholder="最高数量 (0=无限制)" value="0"></div>
-                <div>释放总比例 (基点): <input type="number" id="addTotalRatio" placeholder="例如 15000" value="15000"></div>
-                <div>每人限购次数: <input type="number" id="addMaxPurchases" placeholder="0=不限购" value="0"></div>
-                <div>总数量限制: <input type="number" id="addTotalLimit" placeholder="0=不限制" value="0"></div>
-                <button id="addMinerTypeBtn">添加新矿机</button><div class="note">⚠️ 需要合约支持 addMinerType，所有数值必须填写有效数字</div><hr>
-                <div>每日领取上限: <input type="number" id="maxClaimTimes"></div><button id="setMaxClaimBtn">修改</button><hr>
-                <div>转入奖励池: <input type="number" id="miningFundAmount"></div><button id="fundMiningBtn">转入</button><hr>
-                <div><strong>💰 提取奖励池</strong></div><div>提取到地址: <input type="text" id="miningWithdrawTo" placeholder="接收地址"></div><div>提取数量 (RYTC): <input type="number" id="miningWithdrawAmount" step="any"></div><button id="withdrawMiningBtn">提取</button><div class="warning-text">⚠️ 需要合约实现 withdrawRewardTokens</div>
-            </div>
-            <div class="card"><h2>👥 团队合约</h2><div>地址: <span id="teamAddr"></span></div><div class="balance-row"><span>💰 合约余额:</span><span id="teamBalance">-</span><button class="refresh-btn" data-type="team">刷新</button></div><hr><div>级别 (T1~T7): <select id="levelIndex"><option value="1">T1</option><option value="2">T2</option><option value="3">T3</option><option value="4">T4</option><option value="5">T5</option><option value="6">T6</option><option value="7">T7</option></select></div><div>奖励比例 (基点): <input type="number" id="newRate" placeholder="1000=10%"></div><button id="setLevelRateBtn">修改比例</button><hr><div>转入奖励池: <input type="number" id="teamFundAmount" placeholder="数量"></div><button id="fundTeamBtn">转入</button><hr><div><strong>💰 提取奖励池</strong></div><div>提取到地址: <input type="text" id="withdrawTo" placeholder="接收地址"></div><div>提取数量 (RYTC): <input type="number" id="withdrawAmount" step="any"></div><button id="withdrawTeamBtn">提取</button><div class="warning-text">⚠️ 提取后无法撤销</div></div>
-            <div class="card"><h2>🏛️ 公会合约</h2><div>地址: <span id="guildAddr"></span></div><div class="balance-row"><span>💰 合约余额:</span><span id="guildBalance">-</span><button class="refresh-btn" data-type="guild">刷新</button></div><hr><div>公会 ID (1-200): <input type="number" id="guildId" placeholder="公会ID"></div>
-                <div>设置会长: <input type="text" id="newOwner" placeholder="新会长地址"></div><button id="changeGuildOwnerBtn">更换会长</button><hr>
-                <div>设置质押总额 (RYTC): <input type="number" id="guildStake" placeholder="质押额"></div><button id="setGuildStakeBtn">设置质押额</button><hr>
-                <div>开关公会: <select id="guildActive"><option value="true">激活</option><option value="false">关闭</option></select></div><button id="setGuildActiveBtn">修改状态</button><hr>
-                <div>分红比例 (基点, 100=1%): <input type="number" id="dividendRate" placeholder="当前值"></div><button id="setDividendRateBtn">修改比例</button><hr>
-                <div>转入分红池: <input type="number" id="guildFundAmount"></div><button id="fundGuildBtn">转入</button><hr>
-                <div><strong>💰 提取分红池</strong></div><div>提取到地址: <input type="text" id="guildWithdrawTo" placeholder="接收地址"></div><div>提取数量 (RYTC): <input type="number" id="guildWithdrawAmount" step="any"></div><button id="withdrawGuildBtn">提取</button><div class="warning-text">⚠️ 需要合约实现 withdrawRewardTokens</div>
+<body class="font-inter bg-primary text-gray-200 overflow-x-hidden">
+    <!-- 粒子背景 -->
+    <div id="particles-js"></div>
+
+    <!-- 顶部导航栏 -->
+    <header class="fixed w-full top-0 z-50">
+        <div class="bg-dark/80 bg-glass border-b border-white/10">
+            <div class="container mx-auto px-4 py-4 flex items-center justify-between">
+                <!-- Logo 区域 -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-secondary to-accent flex items-center justify-center">
+                        <span class="text-white text-xl font-bold">R</span>
+                    </div>
+                    <h1 class="text-xl font-bold bg-gradient-to-r from-accent to-secondary text-gradient">
+                        Raymond Chain
+                    </h1>
+                </div>
+                <!-- 功能按钮 -->
+                <div class="flex items-center gap-4">
+                    <button id="langSwitch" class="px-3 py-1 rounded border border-gray-600 hover:border-accent transition-colors">
+                        <span class="lang-zh">EN</span>
+                        <span class="lang-en">中文</span>
+                    </button>
+                    <!-- 首页外部链接 自行修改href -->
+                    <a href="https://www.rytc.net/raymond-rayc/index.html" target="_blank" class="px-5 py-2 rounded-full border border-accent text-accent hover:bg-accent/10 transition-all">
+                        <i class="fa fa-home mr-1"></i>
+                        <span class="lang-zh">首页</span>
+                        <span class="lang-en">Home</span>
+                    </a>
+                </div>
             </div>
         </div>
-    </div>
-</div>
-<script>
-    const CONFIG={token:"0xfab2Cc41282E20f98d1470802Ac51450EB8E9906",ido:"0x9FFE5621eECda749Dd0dD18Ea90D44C0d079E4C6",mining:"0x4159351051b6840F3bDc5C4F97edA94f10009D5c",team:"0xD33cB0193443042C4f3b8A80f50410700780A58E",guild:"0xDd58b4107716578102840D818B028FE2BE66ab9D",usdt:"0xc2132D05D31c914a87C6611C10748AEb04B58e8F"};
-    const MAX_UINT256="115792089237316195423570985008687907853269984665640564039457584007913129639935";
-    const TOKEN_ABI=["function balanceOf(address) view returns (uint256)","function transfer(address,uint256) returns (bool)","function decimals() view returns (uint8)","function approve(address,uint256) returns (bool)"];
-    const IDO_ABI=["function owner() view returns (address)","function setTime(uint256,uint256)","function setRate(uint256)","function depositTokens(uint256)","function withdrawRemainingTokens()"];
-    const MINING_ABI=["function owner() view returns (address)","function updateMinerType(uint256,uint32,uint256,uint256,uint256,uint256,uint256,bool)","function setMaxDailyClaimTimes(uint256)","function minerTypes(uint256) view returns (uint32,uint256,uint256,uint256,uint256,uint256,uint256,bool)","function addMinerType(uint32,uint256,uint256,uint256,uint256,uint256,bool)"];
-    const MINING_ABI_WITHDRAW=["function withdrawRewardTokens(address,uint256)"];
-    const TEAM_ABI=["function owner() view returns (address)","function setLevelRewardRate(uint256,uint256)","function depositRewardTokens(uint256)","function withdrawRewardTokens(address,uint256)"];
-    const GUILD_ABI=["function owner() view returns (address)","function setGuildStake(uint256,uint256)","function changeGuildOwner(uint256,address)","function setGuildActive(uint256,bool)","function setDividendRate(uint256)","function depositRewardTokens(uint256)"];
-    const GUILD_ABI_WITHDRAW=["function withdrawRewardTokens(address,uint256)"];
+    </header>
 
-    let provider,signer,userAddress,tokenContract,idoContract,miningContract,teamContract,guildContract;
-    let miningWithdraw,guildWithdraw;
+    <!-- 主体内容 -->
+    <main class="relative z-10 pt-28 pb-20 min-h-screen">
+        <div class="container mx-auto px-4">
+            <!-- 页面标题 -->
+            <div class="text-center mb-20">
+                <h2 class="text-[clamp(2rem,4vw,3.5rem)] font-bold mb-6">
+                    <span class="bg-gradient-to-r from-accent via-secondary to-pink-400 text-gradient">
+                        <span class="lang-zh">团队建设</span>
+                        <span class="lang-en">Team Building</span>
+                    </span>
+                </h2>
+                <p class="text-gray-400 text-lg max-w-3xl mx-auto">
+                    <span class="lang-zh">汇聚全球区块链精英，携手共建去中心化数字未来</span>
+                    <span class="lang-en">Gather global blockchain elites to build a decentralized digital future together</span>
+                </p>
+            </div>
 
-    async function refreshBalance(ct){
-        if(!tokenContract)return;
-        try{
-            const dec=await tokenContract.decimals();
-            let bal='0';
-            if(ct==='ido')bal=await tokenContract.balanceOf(CONFIG.ido);
-            else if(ct==='mining')bal=await tokenContract.balanceOf(CONFIG.mining);
-            else if(ct==='team')bal=await tokenContract.balanceOf(CONFIG.team);
-            else if(ct==='guild')bal=await tokenContract.balanceOf(CONFIG.guild);
-            const fmt=parseFloat(ethers.utils.formatUnits(bal,dec)).toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2});
-            document.getElementById(`${ct}Balance`).innerText=fmt;
-        }catch(e){document.getElementById(`${ct}Balance`).innerText='错误';}
-    }
-    async function refreshAllBalances(){await refreshBalance('ido');await refreshBalance('mining');await refreshBalance('team');await refreshBalance('guild');}
-    async function queryMinerParams(){
-        let id=parseInt(document.getElementById('minerTypeId').value);
-        if(isNaN(id)||id<0||id>6){alert('矿机类型ID需为0-6');return;}
-        try{
-            const mt=await miningContract.minerTypes(id);
-            const days=mt[0];
-            const minStake=ethers.utils.formatEther(mt[1]);
-            const maxStake=mt[2].eq(0)?'∞':ethers.utils.formatEther(mt[2]);
-            const ratio=mt[3].toNumber()/100;
-            const limit=mt[4].eq(0)?'不限':mt[4].toString();
-            const totalQty=mt[5].eq(0)?'不限':mt[5].toString();
-            const enabled=mt[7]?'启用':'禁用';
-            document.getElementById('minerParamsDisplay').innerHTML=`<div>📅 天数: ${days}天</div><div>💰 门槛: ${minStake} - ${maxStake} RYTC</div><div>📈 当前释放比例: ${ratio}% (基点: ${mt[3].toNumber()})</div><div>👥 每人限购: ${limit}</div><div>🔢 总数量限制: ${totalQty}</div><div>⚙️ 状态: ${enabled}</div>`;
-            document.getElementById('minerParamsDisplay').style.display='block';
-        }catch(e){alert('查询失败: '+e.message);}
-    }
+            <!-- 第一模块：团队理念 -->
+            <section class="mb-24">
+                <div class="max-w-4xl mx-auto bg-dark/60 bg-glass p-8 rounded-2xl border border-gray-800 card-hover">
+                    <h3 class="text-2xl font-bold mb-4 text-accent">
+                        <span class="lang-zh">团队理念</span>
+                        <span class="lang-en">Team Philosophy</span>
+                    </h3>
+                    <p class="text-gray-300 leading-relaxed mb-4">
+                        <span class="lang-zh">我们秉持开放、共赢、创新、自治的核心理念，吸纳来自全球各地的技术专家、运营人才、市场精英。以技术为根基，以生态为导向，凝聚每一份力量，推动RAYC生态持续发展。</span>
+                        <span class="lang-en">We adhere to the core concepts of openness, win-win, innovation and autonomy. We recruit technical experts, operation specialists and market talents from all over the world. Based on technology and oriented by ecology, we gather all forces to promote the sustainable development of RAYC ecosystem.</span>
+                    </p>
+                    <p class="text-gray-300 leading-relaxed">
+                        <span class="lang-zh">去中心化的团队架构，扁平化管理模式，让每一位成员都能发挥价值，共同参与生态决策与建设。</span>
+                        <span class="lang-en">Decentralized team structure and flat management enable every member to exert value and participate in ecological decision-making and construction.</span>
+                    </p>
+                </div>
+            </section>
 
-    document.getElementById('connectBtn').onclick=async()=>{
-        if(!window.ethereum)return alert('安装MetaMask');
-        await window.ethereum.request({method:'eth_requestAccounts'});
-        provider=new ethers.providers.Web3Provider(window.ethereum);
-        signer=provider.getSigner();userAddress=await signer.getAddress();
-        document.getElementById('walletStatus').innerHTML=`连接地址: ${userAddress}`;
-        tokenContract=new ethers.Contract(CONFIG.token,TOKEN_ABI,signer);
-        idoContract=new ethers.Contract(CONFIG.ido,IDO_ABI,signer);
-        miningContract=new ethers.Contract(CONFIG.mining,MINING_ABI,signer);
-        teamContract=new ethers.Contract(CONFIG.team,TEAM_ABI,signer);
-        guildContract=new ethers.Contract(CONFIG.guild,GUILD_ABI,signer);
-        miningWithdraw=new ethers.Contract(CONFIG.mining,MINING_ABI_WITHDRAW,signer);
-        guildWithdraw=new ethers.Contract(CONFIG.guild,GUILD_ABI_WITHDRAW,signer);
-        let idoOwner=await idoContract.owner();
-        if(idoOwner.toLowerCase()===userAddress.toLowerCase()){
-            document.getElementById('ownerCheck').innerHTML='✅ 管理员权限已解锁';
-            document.getElementById('adminPanel').style.display='block';
-            document.getElementById('idoAddr').innerText=CONFIG.ido;
-            document.getElementById('miningAddr').innerText=CONFIG.mining;
-            document.getElementById('teamAddr').innerText=CONFIG.team;
-            document.getElementById('guildAddr').innerText=CONFIG.guild;
-            await refreshAllBalances();
-        }else{document.getElementById('ownerCheck').innerHTML='⛔ 你不是合约所有者';}
-    };
-    document.querySelectorAll('.refresh-btn').forEach(btn=>{btn.addEventListener('click',()=>{const type=btn.getAttribute('data-type');if(type)refreshBalance(type);});});
-    document.getElementById('queryMinerBtn').onclick=queryMinerParams;
-    document.getElementById('doTransfer').onclick=async()=>{let to=document.getElementById('transferTo').value.trim(),amt=parseFloat(document.getElementById('transferAmount').value);if(!to||!amt)return alert('填写完整');let dec=await tokenContract.decimals(),wei=ethers.utils.parseUnits(amt.toString(),dec);let tx=await tokenContract.transfer(to,wei);await tx.wait();alert('转账成功');refreshAllBalances();};
-    document.getElementById('setTimeBtn').onclick=async()=>{let s=document.getElementById('idoStart').value,e=document.getElementById('idoEnd').value;if(!s||!e)return;let tx=await idoContract.setTime(s,e);await tx.wait();alert('成功');};
-    document.getElementById('setRateBtn').onclick=async()=>{let r=document.getElementById('idoRate').value;if(!r)return;let tx=await idoContract.setRate(r);await tx.wait();alert('成功');};
-    document.getElementById('idoDepositBtn').onclick=async()=>{let a=parseFloat(document.getElementById('idoDepositAmount').value);if(!a)return;let dec=await tokenContract.decimals(),wei=ethers.utils.parseUnits(a.toString(),dec);let app=await tokenContract.approve(CONFIG.ido,wei);await app.wait();let tx=await idoContract.depositTokens(wei);await tx.wait();alert('存入成功');refreshAllBalances();};
-    document.getElementById('idoWithdrawBtn').onclick=async()=>{if(confirm('提取剩余代币？')){let tx=await idoContract.withdrawRemainingTokens();await tx.wait();alert('提取成功');refreshAllBalances();}};
-    document.getElementById('updateDaysBtn').onclick=async()=>{let id=parseInt(document.getElementById('minerTypeId').value),nd=parseInt(document.getElementById('newDays').value);if(isNaN(id)||id<0||id>6)return alert('矿机类型ID需为0-6');if(isNaN(nd)||nd<=0)return alert('请填写有效的天数');try{let mt=await miningContract.minerTypes(id);let tx=await miningContract.updateMinerType(id,nd,mt[1],mt[2],mt[3],mt[4],mt[5],mt[7]);await tx.wait();alert(`矿机类型 ${id} 天数修改为 ${nd} 天`);await queryMinerParams();}catch(err){alert('修改失败: '+err.message);}};
-    document.getElementById('updateMinerRatioBtn').onclick=async()=>{let id=parseInt(document.getElementById('minerTypeId').value),nr=parseInt(document.getElementById('totalRatio').value);if(isNaN(id)||id<0||id>6)return alert('矿机类型ID需为0-6');if(isNaN(nr)||nr<=0)return alert('请填写有效的释放比例（基点）');try{let mt=await miningContract.minerTypes(id);let tx=await miningContract.updateMinerType(id,mt[0],mt[1],mt[2],nr,mt[4],mt[5],mt[7]);await tx.wait();alert(`矿机类型 ${id} 释放比例修改为 ${nr/100}%`);await queryMinerParams();}catch(err){alert('修改失败: '+err.message);}};
-    document.getElementById('updateMinerStatusBtn').onclick=async()=>{let id=parseInt(document.getElementById('minerTypeId').value),en=document.getElementById('minerEnabled').value==='true';let mt=await miningContract.minerTypes(id);let tx=await miningContract.updateMinerType(id,mt[0],mt[1],mt[2],mt[3],mt[4],mt[5],en);await tx.wait();alert('状态修改成功');await queryMinerParams();};
-    
-    // 修复添加矿机逻辑：移除对 minerTypesLength 的依赖
-    document.getElementById('addMinerTypeBtn').onclick = async () => {
-        try {
-            if (typeof miningContract.addMinerType !== 'function') {
-                alert('当前挖矿合约不支持添加矿机类型。请先升级合约，添加 addMinerType 函数。');
-                return;
+            <!-- 第二模块：核心团队 -->
+            <section class="mb-24">
+                <h3 class="text-2xl font-bold text-center mb-12">
+                    <span class="bg-gradient-to-r from-accent to-secondary text-gradient">
+                        <span class="lang-zh">核心团队</span>
+                        <span class="lang-en">Core Team</span>
+                    </span>
+                </h3>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <!-- 成员1 -->
+                    <div class="bg-dark/60 bg-glass p-6 rounded-2xl border border-gray-800 card-hover animate-float-slow">
+                        <div class="w-16 h-16 rounded-full bg-gradient-to-r from-accent to-secondary mb-4 flex items-center justify-center">
+                            <i class="fa fa-user text-2xl text-white"></i>
+                        </div>
+                        <h4 class="text-xl font-bold mb-2">
+                            <span class="lang-zh">创始人 & 技术负责人</span>
+                            <span class="lang-en">Founder & CTO</span>
+                        </h4>
+                        <p class="text-gray-400 text-sm">
+                            <span class="lang-zh">深耕区块链底层技术十余年，主导公链架构设计与生态规划</span>
+                            <span class="lang-en">More than 10 years of experience in underlying blockchain technology, leading public chain design and ecosystem planning</span>
+                        </p>
+                    </div>
+                    <!-- 成员2 -->
+                    <div class="bg-dark/60 bg-glass p-6 rounded-2xl border border-gray-800 card-hover animate-float-slow" style="animation-delay: 0.5s">
+                        <div class="w-16 h-16 rounded-full bg-gradient-to-r from-secondary to-pink-400 mb-4 flex items-center justify-center">
+                            <i class="fa fa-user text-2xl text-white"></i>
+                        </div>
+                        <h4 class="text-xl font-bold mb-2">
+                            <span class="lang-zh">生态运营总监</span>
+                            <span class="lang-en">ECO Director</span>
+                        </h4>
+                        <p class="text-gray-400 text-sm">
+                            <span class="lang-zh">负责全球生态拓展、社区治理、品牌建设与市场布局</span>
+                            <span class="lang-en">Responsible for global ecosystem expansion, community governance, brand building and market layout</span>
+                        </p>
+                    </div>
+                    <!-- 成员3 -->
+                    <div class="bg-dark/60 bg-glass p-6 rounded-2xl border border-gray-800 card-hover animate-float-slow" style="animation-delay: 1s">
+                        <div class="w-16 h-16 rounded-full bg-gradient-to-r from-pink-400 to-accent mb-4 flex items-center justify-center">
+                            <i class="fa fa-user text-2xl text-white"></i>
+                        </div>
+                        <h4 class="text-xl font-bold mb-2">
+                            <span class="lang-zh">NFT & 元宇宙负责人</span>
+                            <span class="lang-en">NFT & Metaverse Manager</span>
+                        </h4>
+                        <p class="text-gray-400 text-sm">
+                            <span class="lang-zh">专注NFT研发、数字藏品、元宇宙场景落地与应用开发</span>
+                            <span class="lang-en">Focus on NFT development, digital collectibles, metaverse scenario implementation and application development</span>
+                        </p>
+                    </div>
+                    <!-- 成员4 -->
+                    <div class="bg-dark/60 bg-glass p-6 rounded-2xl border border-gray-800 card-hover">
+                        <div class="w-16 h-16 rounded-full bg-gradient-to-r from-accent to-secondary mb-4 flex items-center justify-center">
+                            <i class="fa fa-user text-2xl text-white"></i>
+                        </div>
+                        <h4 class="text-xl font-bold mb-2">
+                            <span class="lang-zh">安全审计主管</span>
+                            <span class="lang-en">Security Audit Supervisor</span>
+                        </h4>
+                        <p class="text-gray-400 text-sm">
+                            <span class="lang-zh">全网安全防护、智能合约审计、风险管控与漏洞检测</span>
+                            <span class="lang-en">Network security protection, smart contract audit, risk control and vulnerability detection</span>
+                        </p>
+                    </div>
+                    <!-- 成员5 -->
+                    <div class="bg-dark/60 bg-glass p-6 rounded-2xl border border-gray-800 card-hover">
+                        <div class="w-16 h-16 rounded-full bg-gradient-to-r from-secondary to-pink-400 mb-4 flex items-center justify-center">
+                            <i class="fa fa-user text-2xl text-white"></i>
+                        </div>
+                        <h4 class="text-xl font-bold mb-2">
+                            <span class="lang-zh">全球社区主管</span>
+                            <span class="lang-en">Global Community Manager</span>
+                        </h4>
+                        <p class="text-gray-400 text-sm">
+                            <span class="lang-zh">统筹全球社区运营、用户维护、线上线下活动策划</span>
+                            <span class="lang-en">Overall planning of global community operation, user maintenance and event planning</span>
+                        </p>
+                    </div>
+                    <!-- 成员6 -->
+                    <div class="bg-dark/60 bg-glass p-6 rounded-2xl border border-gray-800 card-hover">
+                        <div class="w-16 h-16 rounded-full bg-gradient-to-r from-pink-400 to-accent mb-4 flex items-center justify-center">
+                            <i class="fa fa-user text-2xl text-white"></i>
+                        </div>
+                        <h4 class="text-xl font-bold mb-2">
+                            <span class="lang-zh">海外市场总监</span>
+                            <span class="lang-en">Overseas Marketing Director</span>
+                        </h4>
+                        <p class="text-gray-400 text-sm">
+                            <span class="lang-zh">海外渠道拓展、国际合作、多地区市场落地推进</span>
+                            <span class="lang-en">Overseas channel expansion, international cooperation and regional market promotion</span>
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 第三模块：全球分部 -->
+            <section class="mb-24">
+                <h3 class="text-2xl font-bold text-center mb-12">
+                    <span class="bg-gradient-to-r from-accent to-secondary text-gradient">
+                        <span class="lang-zh">全球团队分部</span>
+                        <span class="lang-en">Global Branches</span>
+                    </span>
+                </h3>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="bg-dark/60 bg-glass p-6 rounded-2xl border border-gray-800 card-hover flex items-start gap-4">
+                        <i class="fa fa-map-marker text-2xl text-accent mt-1"></i>
+                        <div>
+                            <h4 class="text-lg font-bold mb-2">Asia Pacific | 亚太分部</h4>
+                            <p class="text-gray-400 text-sm">
+                                <span class="lang-zh">覆盖东亚、东南亚，负责技术研发、社区运营与本地生态落地</span>
+                                <span class="lang-en">Cover East & Southeast Asia, responsible for R&D, community operation and local ecosystem implementation</span>
+                            </p>
+                        </div>
+                    </div>
+                    <div class="bg-dark/60 bg-glass p-6 rounded-2xl border border-gray-800 card-hover flex items-start gap-4">
+                        <i class="fa fa-map-marker text-2xl text-secondary mt-1"></i>
+                        <div>
+                            <h4 class="text-lg font-bold mb-2">Europe | 欧洲分部</h4>
+                            <p class="text-gray-400 text-sm">
+                                <span class="lang-zh">专注欧洲市场拓展、合规对接、海外品牌推广</span>
+                                <span class="lang-en">Focus on European market expansion, compliance docking and overseas brand promotion</span>
+                            </p>
+                        </div>
+                    </div>
+                    <div class="bg-dark/60 bg-glass p-6 rounded-2xl border border-gray-800 card-hover flex items-start gap-4">
+                        <i class="fa fa-map-marker text-2xl text-pink-400 mt-1"></i>
+                        <div>
+                            <h4 class="text-lg font-bold mb-2">North America | 北美分部</h4>
+                            <p class="text-gray-400 text-sm">
+                                <span class="lang-zh">前沿技术合作、投融资对接、国际资源整合</span>
+                                <span class="lang-en">Cutting-edge technology cooperation, investment and financing docking, international resource integration</span>
+                            </p>
+                        </div>
+                    </div>
+                    <div class="bg-dark/60 bg-glass p-6 rounded-2xl border border-gray-800 card-hover flex items-start gap-4">
+                        <i class="fa fa-map-marker text-2xl text-accent mt-1"></i>
+                        <div>
+                            <h4 class="text-lg font-bold mb-2">Oceania & Middle East | 大洋洲 & 中东分部</h4>
+                            <p class="text-gray-400 text-sm">
+                                <span class="lang-zh">区域生态建设、本地社区维护与商务合作</span>
+                                <span class="lang-en">Regional ecosystem construction, local community maintenance and business cooperation</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 第四模块：招贤纳士 -->
+            <section>
+                <div class="max-w-4xl mx-auto bg-gradient-to-r from-accent/10 to-secondary/10 bg-glass p-8 rounded-2xl border border-accent/30 card-hover text-center">
+                    <h3 class="text-2xl font-bold mb-4">
+                        <span class="lang-zh">招贤纳士 · 携手同行</span>
+                        <span class="lang-en">Join Us · Walk Together</span>
+                    </h3>
+                    <p class="text-gray-300 mb-6">
+                        <span class="lang-zh">我们持续面向全球招募区块链技术、运营、市场、设计等各类人才，期待你的加入</span>
+                        <span class="lang-en">We are recruiting talents in blockchain technology, operation, marketing and design worldwide. Looking forward to you joining us.</span>
+                    </p>
+                    <a href="#" target="_blank" class="inline-block px-8 py-3 rounded-full bg-gradient-to-r from-accent to-secondary text-white font-semibold hover:shadow-lg hover:shadow-accent/20 transition-all">
+                        <span class="lang-zh">了解岗位</span>
+                        <span class="lang-en">View Positions</span>
+                    </a>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- 底部（与原网站完全一致） -->
+    <footer class="bg-dark pt-20 pb-10 border-t border-gray-800 relative z-10">
+        <div class="container mx-auto px-4">
+            <div class="grid md:grid-cols-4 gap-10 mb-10">
+                <div class="space-y-4">
+                    <div class="flex items-center gap-2">
+                        <div class="w-10 h-10 rounded-lg bg-gradient-to-r from-secondary to-accent flex items-center justify-center">
+                            <span class="text-white text-xl font-bold">R</span>
+                        </div>
+                        <h2 class="text-2xl font-bold bg-gradient-to-r from-blue-400 to-purple-500 text-gradient">Raymond Chain</h2>
+                    </div>
+                    <p class="text-gray-400">
+                        <span class="lang-zh">构建未来区块链生态，创造数字价值新时代</span>
+                        <span class="lang-en">Build future blockchain ecosystem, create new digital value era.</span>
+                    </p>
+                </div>
+
+                <div>
+                    <h3 class="text-lg font-bold mb-4">
+                        <span class="lang-zh">快速链接</span>
+                        <span class="lang-en">Quick Links</span>
+                    </h3>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-accent transition-colors">
+                            <span class="lang-zh">首页</span>
+                            <span class="lang-en">Home</span>
+                        </a></li>
+                        <li><a href="#" class="hover:text-accent transition-colors">
+                            <span class="lang-zh">关于我们</span>
+                            <span class="lang-en">About Us</span>
+                        </a></li>
+                        <li><a href="#" class="hover:text-accent transition-colors">
+                            <span class="lang-zh">RAYC生态</span>
+                            <span class="lang-en">RAYC Ecosystem</span>
+                        </a></li>
+                        <li><a href="#" class="hover:text-accent transition-colors">
+                            <span class="lang-zh">技术优势</span>
+                            <span class="lang-en">Tech Advantages</span>
+                        </a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3 class="text-lg font-bold mb-4">
+                        <span class="lang-zh">资源中心</span>
+                        <span class="lang-en">Resources</span>
+                    </h3>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" target="_blank" class="hover:text-accent transition-colors">
+                            <span class="lang-zh">白皮书</span>
+                            <span class="lang-en">Whitepaper</span>
+                        </a></li>
+                        <li><a href="#" class="hover:text-accent transition-colors">
+                            <span class="lang-zh">开发者文档</span>
+                            <span class="lang-en">Docs</span>
+                        </a></li>
+                        <li><a href="#" class="hover:text-accent transition-colors">
+                            <span class="lang-zh">新闻动态</span>
+                            <span class="lang-en">News</span>
+                        </a></li>
+                        <li><a href="#" class="hover:text-accent transition-colors">
+                            <span class="lang-zh">常见问题</span>
+                            <span class="lang-en">FAQ</span>
+                        </a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3 class="text-lg font-bold mb-4">
+                        <span class="lang-zh">联系我们</span>
+                        <span class="lang-en">Contact Us</span>
+                    </h3>
+                    <ul class="space-y-2 text-gray-400">
+                        <li class="flex items-center gap-2">
+                            <i class="fa fa-envelope text-accent"></i>
+                            <span>contact@raymondchain.com</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i class="fa fa-map-marker text-accent"></i>
+                            <span>
+                                <span class="lang-zh">全球区块链科技园区</span>
+                                <span class="lang-en">Global Blockchain Tech Park</span>
+                            </span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <hr class="border-gray-800 mb-8">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex gap-4">
+                    <a href="#" class="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center hover:bg-blue-500 transition-all" title="Twitter">
+                        <i class="fa fa-twitter text-white"></i>
+                    </a>
+                    <a href="#" class="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center hover:bg-purple-500 transition-all" title="Telegram">
+                        <i class="fa fa-telegram text-white"></i>
+                    </a>
+                    <a href="#" class="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center hover:bg-red-500 transition-all" title="Youtube">
+                        <i class="fa fa-youtube-play text-white"></i>
+                    </a>
+                    <a href="#" class="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center hover:bg-blue-600 transition-all" title="Linkedin">
+                        <i class="fa fa-linkedin text-white"></i>
+                    </a>
+                </div>
+                <p class="text-gray-500 text-sm">© 2025 Raymond Chain. All Rights Reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 双语切换 & 粒子背景JS -->
+    <script>
+        // 双语切换
+        const langSwitch = document.getElementById('langSwitch');
+        let isChinese = false;
+        function toggleLanguage() {
+            const zhDom = document.querySelectorAll('.lang-zh');
+            const enDom = document.querySelectorAll('.lang-en');
+            isChinese = !isChinese;
+            if (isChinese) {
+                zhDom.forEach(item => item.style.display = 'inline');
+                enDom.forEach(item => item.style.display = 'none');
+                document.documentElement.lang = 'zh-CN';
+            } else {
+                zhDom.forEach(item => item.style.display = 'none');
+                enDom.forEach(item => item.style.display = 'inline');
+                document.documentElement.lang = 'en';
             }
-            let days = parseInt(document.getElementById('addDays').value);
-            let minStake = parseFloat(document.getElementById('addMinStake').value);
-            let maxStake = parseFloat(document.getElementById('addMaxStake').value);
-            let totalRatio = parseInt(document.getElementById('addTotalRatio').value);
-            let maxPurchases = parseInt(document.getElementById('addMaxPurchases').value);
-            let totalLimit = parseInt(document.getElementById('addTotalLimit').value);
-            
-            if (isNaN(days) || days <= 0) { alert('天数必须为正整数'); return; }
-            if (isNaN(minStake) || minStake <= 0) { alert('最低质押必须为正数'); return; }
-            if (isNaN(totalRatio) || totalRatio <= 0) { alert('释放比例必须为正整数（基点）'); return; }
-            if (isNaN(maxPurchases)) maxPurchases = 0;
-            if (isNaN(totalLimit)) totalLimit = 0;
-            
-            const decimals = await tokenContract.decimals();
-            const minStakeWei = ethers.utils.parseUnits(minStake.toString(), decimals);
-            const maxStakeWei = (maxStake === 0 || isNaN(maxStake)) ? 0 : ethers.utils.parseUnits(maxStake.toString(), decimals);
-            
-            const tx = await miningContract.addMinerType(days, minStakeWei, maxStakeWei, totalRatio, maxPurchases, totalLimit, true);
-            await tx.wait();
-            alert(`新矿机添加成功！请前往用户端刷新页面查看新矿机。`);
-            // 可选：重新查询当前矿机参数显示（虽然新矿机ID未知，但可以提醒）
-            queryMinerParams();
-        } catch (err) {
-            console.error(err);
-            alert('添加失败: ' + (err.message || '请检查输入参数或合约权限'));
         }
-    };
-    
-    document.getElementById('setMaxClaimBtn').onclick=async()=>{let max=parseInt(document.getElementById('maxClaimTimes').value);if(!max)return;let tx=await miningContract.setMaxDailyClaimTimes(max);await tx.wait();alert('成功');};
-    document.getElementById('fundMiningBtn').onclick=async()=>{let a=parseFloat(document.getElementById('miningFundAmount').value);if(!a)return;let dec=await tokenContract.decimals(),wei=ethers.utils.parseUnits(a.toString(),dec);let tx=await tokenContract.transfer(CONFIG.mining,wei);await tx.wait();alert('转入成功');refreshAllBalances();};
-    document.getElementById('withdrawMiningBtn').onclick=async()=>{let to=document.getElementById('miningWithdrawTo').value.trim(),amt=parseFloat(document.getElementById('miningWithdrawAmount').value);if(!to||!amt)return alert('请填写接收地址和提取数量');if(!ethers.utils.isAddress(to))return alert('无效的接收地址');let dec=await tokenContract.decimals(),wei=ethers.utils.parseUnits(amt.toString(),dec);try{let tx=await miningWithdraw.withdrawRewardTokens(to,wei);await tx.wait();alert(`成功提取 ${amt} RYTC 到 ${to}`);refreshAllBalances();}catch(err){alert('提取失败: '+err.message);}};
-    document.getElementById('setLevelRateBtn').onclick=async()=>{let idx=parseInt(document.getElementById('levelIndex').value),rate=parseInt(document.getElementById('newRate').value);if(!rate)return;let tx=await teamContract.setLevelRewardRate(idx,rate);await tx.wait();alert('成功');};
-    document.getElementById('fundTeamBtn').onclick=async()=>{let a=parseFloat(document.getElementById('teamFundAmount').value);if(!a)return;let dec=await tokenContract.decimals(),wei=ethers.utils.parseUnits(a.toString(),dec);let app=await tokenContract.approve(CONFIG.team,wei);await app.wait();let tx=await teamContract.depositRewardTokens(wei);await tx.wait();alert('转入成功');refreshAllBalances();};
-    document.getElementById('withdrawTeamBtn').onclick=async()=>{let to=document.getElementById('withdrawTo').value.trim(),amt=parseFloat(document.getElementById('withdrawAmount').value);if(!to||!amt)return alert('请填写接收地址和提取数量');if(!ethers.utils.isAddress(to))return alert('无效地址');let dec=await tokenContract.decimals(),wei=ethers.utils.parseUnits(amt.toString(),dec);try{let tx=await teamContract.withdrawRewardTokens(to,wei);await tx.wait();alert(`成功提取 ${amt} RYTC 到 ${to}`);refreshAllBalances();}catch(err){alert('提取失败: '+err.message);}};
-    document.getElementById('changeGuildOwnerBtn').onclick=async()=>{let gid=parseInt(document.getElementById('guildId').value),newOwner=document.getElementById('newOwner').value.trim();if(!gid||!newOwner)return alert('填写公会ID和会长地址');let tx=await guildContract.changeGuildOwner(gid,newOwner);await tx.wait();alert('会长更换成功');};
-    document.getElementById('setGuildStakeBtn').onclick=async()=>{let gid=parseInt(document.getElementById('guildId').value),stake=parseFloat(document.getElementById('guildStake').value);if(!gid||isNaN(stake))return;let dec=await tokenContract.decimals(),stakeWei=ethers.utils.parseUnits(stake.toString(),dec);let tx=await guildContract.setGuildStake(gid,stakeWei);await tx.wait();alert('质押额设置成功');};
-    document.getElementById('setGuildActiveBtn').onclick=async()=>{let gid=parseInt(document.getElementById('guildId').value),active=document.getElementById('guildActive').value==='true';let tx=await guildContract.setGuildActive(gid,active);await tx.wait();alert('状态修改成功');};
-    document.getElementById('setDividendRateBtn').onclick=async()=>{let rate=parseInt(document.getElementById('dividendRate').value);if(!rate)return;let tx=await guildContract.setDividendRate(rate);await tx.wait();alert('分红比例修改成功');};
-    document.getElementById('fundGuildBtn').onclick=async()=>{let a=parseFloat(document.getElementById('guildFundAmount').value);if(!a)return;let dec=await tokenContract.decimals(),wei=ethers.utils.parseUnits(a.toString(),dec);let tx=await tokenContract.transfer(CONFIG.guild,wei);await tx.wait();alert('转入公会合约成功');refreshAllBalances();};
-    document.getElementById('withdrawGuildBtn').onclick=async()=>{let to=document.getElementById('guildWithdrawTo').value.trim(),amt=parseFloat(document.getElementById('guildWithdrawAmount').value);if(!to||!amt)return alert('请填写接收地址和提取数量');if(!ethers.utils.isAddress(to))return alert('无效地址');let dec=await tokenContract.decimals(),wei=ethers.utils.parseUnits(amt.toString(),dec);try{let tx=await guildWithdraw.withdrawRewardTokens(to,wei);await tx.wait();alert(`成功提取 ${amt} RYTC 到 ${to}`);refreshAllBalances();}catch(err){alert('提取失败: '+err.message);}};
-</script>
+        langSwitch.addEventListener('click', toggleLanguage);
+
+        // 粒子背景初始化
+        particlesJS("particles-js", {
+            particles: {
+                number: { value: 60 },
+                color: { value: "#38BDF8" },
+                shape: { type: "circle" },
+                opacity: { value: 0.4 },
+                size: { value: 2 },
+                line_linked: {
+                    enable: true,
+                    distance: 130,
+                    color: "#8B5CF6",
+                    opacity: 0.2,
+                    width: 1
+                },
+                move: {
+                    enable: true,
+                    speed: 1.2,
+                    random: true,
+                    straight: false,
+                    out_mode: "out"
+                }
+            },
+            interactivity: {
+                detect_on: "canvas",
+                events: {
+                    onhover: { enable: true, mode: "grab" }
+                }
+            },
+            retina_detect: true
+        });
+    </script>
 </body>
 </html>
